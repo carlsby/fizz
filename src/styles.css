@@ -171,16 +171,18 @@ kbd {
   color: var(--text);
   margin: 0 9px 35px;
 }
+/* At 35px the "n" in the icon is as tall as the letters in the wordmark. */
 .brand img {
-  width: 31px;
-  height: 31px;
-  border-radius: 9px;
+  width: 35px;
+  height: 35px;
 }
 .brand > span:nth-child(2) {
   font-size: 30px;
   font-weight: 720;
   letter-spacing: -1.6px;
   line-height: 1;
+  /* Centre on the x-height so the wordmark shares its baseline with the icon. */
+  text-box: trim-both ex alphabetic;
 }
 .version-label {
   font-size: 11px;
@@ -188,7 +190,8 @@ kbd {
   color: var(--muted);
   font-weight: 600;
   margin-left: auto;
-  margin-top: 8px;
+  margin-top: 7px;
+  text-box: trim-both cap alphabetic;
 }
 .new-note {
   display: flex;
