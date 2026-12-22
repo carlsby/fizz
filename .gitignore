@@ -1,6 +1,12 @@
-node_modules
-data
-dist
-logs
-dist.zip
-versions
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Local notes and databases, never commit these
+backups/
+*.sqlite3*
+
+# Local tooling
+*.log
+.DS_Store
