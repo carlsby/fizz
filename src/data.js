@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { hasFolderCycle, withoutFolder } from "./folders.js";
 
 export const native = isTauri();
 const KEY = "noot-next.preview.v2";
@@ -22,8 +23,7 @@ export async function api(command, args = {}) {
     if (index >= 0) data.folders[index] = args.folder;
     else data.folders.push(args.folder);
   } else if (command === "delete_folder") {
-    data.folders = data.folders.filter((f) => f.id !== args.id);
-    data.notes = data.notes.map((n) => (n.folder_id === args.id ? { ...n, folder_id: null } : n));
+    Object.assign(data, withoutFolder(data, args.id));
   } else if (command === "delete_note") {
     data.notes = data.notes.filter((n) => n.id !== args.id || !n.trashed);
   } else if (command === "import_backup") {
@@ -68,8 +68,17 @@ export function prepareBackup(input, idFactory = newId) {
       throw new Error("Säkerhetskopian innehåller en ogiltig mapp.");
     const id = idFactory(f.id);
     ids.set(f.id, id);
-    return { id, name: f.name.trim() };
+    return { id, name: f.name.trim(), parent_id: f.parent_id ?? null };
   });
+  // Parents may come later in the list, so they are mapped once all ids are known.
+  // Backups from before subfolders have no parent_id at all.
+  for (const folder of folders) {
+    if (folder.parent_id === null) continue;
+    if (!ids.has(folder.parent_id))
+      throw new Error("Säkerhetskopian innehåller en undermapp vars överordnade mapp saknas.");
+    folder.parent_id = ids.get(folder.parent_id);
+  }
+  if (hasFolderCycle(folders)) throw new Error("Mapparna innehåller en cirkelreferens.");
   const noteIds = new Set();
   const notes = input.notes.map((n) => {
     if (

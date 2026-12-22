@@ -18,6 +18,7 @@ import {
   FolderInput,
   Folder,
   FolderOpen,
+  FolderPlus,
   LoaderCircle,
   Menu,
   Moon,
@@ -33,6 +34,8 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
+import { version } from "../package.json";
 import { api, native, newId, plainText, prepareBackup } from "./data";
 import { prepareLegacyImport } from "./legacy";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
@@ -118,6 +121,10 @@ function Modal({ title, children, onClose, wide = false }) {
     const previous = document.activeElement;
     const dialog = ref.current;
     dialog.showModal();
+    // showModal focuses the close button, so move on to the text field if there is one.
+    const field = dialog.querySelector(".text-input");
+    field?.focus();
+    field?.select();
     return () => {
       dialog.close();
       previous?.focus();
@@ -174,6 +181,16 @@ export default function App() {
   const [narrowNav, setNarrowNav] = useState(() => matchMedia("(max-width: 980px)").matches);
   const sidebarRef = useRef(null);
   const [focusMode, setFocusMode] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("noot-next.collapsed")) || []);
+    } catch {
+      return new Set();
+    }
+  });
+  // What is being dragged ({ folder } or { note }) and the folder it is held over.
+  const dragging = useRef(null);
+  const [dropTarget, setDropTarget] = useState(null);
   const [theme, setTheme] = useState(() => localStorage.getItem("noot-next.theme") || "light");
   const [fontSize, setFontSize] = useState(() =>
     Math.min(20, Math.max(14, Number(localStorage.getItem("noot-next.fontSize")) || 16)),
@@ -290,6 +307,33 @@ export default function App() {
       }
     })();
     return saving.current;
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("noot-next.collapsed", JSON.stringify([...collapsed]));
+  }, [collapsed]);
+  const setFolderOpen = (id, open) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (open) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // Files dropped outside the editor would otherwise open in place of the app.
+  useEffect(() => {
+    const guard = (e) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+      if (e.target.closest?.('[contenteditable="true"]')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", guard);
+    window.addEventListener("drop", guard);
+    return () => {
+      window.removeEventListener("dragover", guard);
+      window.removeEventListener("drop", guard);
+    };
   }, []);
 
   const queueNote = useCallback(
@@ -437,6 +481,8 @@ export default function App() {
       new Map(notes.map((n) => [n.id, `${n.title}\n${plainText(n.body)}`.toLocaleLowerCase("sv")])),
     [notes],
   );
+  // A folder also shows the notes in its subfolders.
+  const viewFolders = useMemo(() => folderFamily(folders, view), [folders, view]);
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("sv");
     return notes
@@ -444,7 +490,7 @@ export default function App() {
         if (view === "trash" ? !n.trashed : n.trashed) return false;
         if (view === "favorites" && !n.favorite) return false;
         if (view === "unfiled" && n.folder_id) return false;
-        if (!labels[view] && n.folder_id !== view) return false;
+        if (!labels[view] && !viewFolders.has(n.folder_id)) return false;
         return !term || searchIndex.get(n.id).includes(term);
       })
       .sort((a, b) =>
@@ -454,9 +500,10 @@ export default function App() {
             ? b.created_at - a.created_at
             : b.updated_at - a.updated_at,
       );
-  }, [notes, view, query, sort, searchIndex]);
+  }, [notes, view, viewFolders, query, sort, searchIndex]);
   const selected = filtered.find((n) => n.id === selectedId) || filtered[0] || null;
-  const noteFolder = selected && folders.find((f) => f.id === selected.folder_id);
+  const noteFolderPath = selected ? folderPath(folders, selected.folder_id) : [];
+  const noteFolder = noteFolderPath.at(-1);
   const liveNotes = notes.filter((n) => !n.trashed);
   const chooseView = (id) => {
     setView(id);
@@ -478,6 +525,7 @@ export default function App() {
       const folder = {
         id: dialog.folder?.id || newId(),
         name: folderName.trim(),
+        parent_id: (dialog.folder ? dialog.folder.parent_id : dialog.parent) ?? null,
       };
       await api("save_folder", { folder });
       const current = dataRef.current;
@@ -487,11 +535,73 @@ export default function App() {
           ? current.folders.map((f) => (f.id === folder.id ? folder : f))
           : [...current.folders, folder],
       });
+      if (folder.parent_id) setFolderOpen(folder.parent_id, true);
       setDialog(null);
       if (dialog.moveNote) updateNote(dialog.moveNote, { folder_id: folder.id });
       else chooseView(folder.id);
       notify(dialog.folder ? "Mappen har bytt namn." : "Mappen är skapad.");
     });
+  };
+
+  const moveFolder = (id, parentId) => {
+    const current = dataRef.current;
+    const old = current.folders.find((f) => f.id === id);
+    if (!old || (old.parent_id ?? null) === parentId) return;
+    if (parentId && folderFamily(current.folders, id).has(parentId)) return;
+    run(async () => {
+      const folder = { ...old, parent_id: parentId };
+      await api("save_folder", { folder });
+      replaceData({
+        ...dataRef.current,
+        folders: dataRef.current.folders.map((f) => (f.id === id ? folder : f)),
+      });
+      if (parentId) setFolderOpen(parentId, true);
+      const target = dataRef.current.folders.find((f) => f.id === parentId);
+      notify(target ? `Flyttad till ”${target.name}”.` : "Flyttad till översta nivån.");
+    });
+  };
+
+  // Drag and drop: folders and notes can be dropped on a folder, folders also on the
+  // heading (top level) and notes on "Utan mapp". The target is null for both of those.
+  const dragSource = (item) => ({
+    draggable: true,
+    onDragStart: (e) => {
+      dragging.current = item;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("application/x-noot", "");
+    },
+    onDragEnd: () => {
+      dragging.current = null;
+      setDropTarget(null);
+    },
+  });
+  const dropZone = (key, targetId, accepts) => {
+    const allowed = () => {
+      const item = dragging.current;
+      if (!item?.[accepts] && accepts !== "any") return false;
+      return !item?.folder || !targetId || !folderFamily(folders, item.folder.id).has(targetId);
+    };
+    return {
+      onDragOver: (e) => {
+        if (!dragging.current || !allowed()) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setDropTarget(key);
+      },
+      onDragLeave: (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          setDropTarget((current) => (current === key ? null : current));
+      },
+      onDrop: (e) => {
+        const item = dragging.current;
+        if (!item || !allowed()) return;
+        e.preventDefault();
+        setDropTarget(null);
+        if (item.folder) moveFolder(item.folder.id, targetId);
+        else if (item.note.folder_id !== targetId)
+          updateNote(item.note.id, { folder_id: targetId });
+      },
+    };
   };
 
   const exportBackup = () =>
@@ -564,14 +674,9 @@ export default function App() {
       await flush();
       if (dialog.type === "deleteFolder") {
         await api("delete_folder", { id: dialog.folder.id });
-        replaceData({
-          ...dataRef.current,
-          folders: dataRef.current.folders.filter((f) => f.id !== dialog.folder.id),
-          notes: dataRef.current.notes.map((n) =>
-            n.folder_id === dialog.folder.id ? { ...n, folder_id: null } : n,
-          ),
-        });
-        if (view === dialog.folder.id) chooseView("all");
+        const path = folderPath(dataRef.current.folders, dialog.folder.id);
+        replaceData(withoutFolder(dataRef.current, dialog.folder.id));
+        if (view === dialog.folder.id) chooseView(path.at(-2)?.id || "all");
         notify("Mappen togs bort. Anteckningarna finns kvar.");
       } else if (dialog.type === "deleteNote") {
         await api("delete_note", { id: dialog.note.id });
@@ -657,8 +762,9 @@ export default function App() {
       checked: !note.folder_id,
       onSelect: () => updateNote(note.id, { folder_id: null }),
     },
-    ...(dataRef.current?.folders || []).map((f) => ({
+    ...folderTree(dataRef.current?.folders || []).map(({ folder: f, depth }) => ({
       label: f.name,
+      depth,
       checked: note.folder_id === f.id,
       onSelect: () => updateNote(note.id, { folder_id: f.id }),
     })),
@@ -715,8 +821,38 @@ export default function App() {
             onSelect: () => trashNote(note),
           },
         ];
+  // Where a folder can go: anywhere except into itself or its own subfolders.
+  const parentChoices = (folder) => {
+    const all = dataRef.current?.folders || [];
+    const family = folderFamily(all, folder.id);
+    const parentId = folderPath(all, folder.id).at(-2)?.id ?? null;
+    return [
+      {
+        label: "Översta nivån",
+        checked: parentId === null,
+        onSelect: () => moveFolder(folder.id, null),
+      },
+      ...folderTree(all)
+        .filter(({ folder: f }) => !family.has(f.id))
+        .map(({ folder: f, depth }) => ({
+          label: f.name,
+          depth,
+          checked: f.id === parentId,
+          onSelect: () => moveFolder(folder.id, f.id),
+        })),
+    ];
+  };
   const folderItems = (folder) => [
     { label: "Ny anteckning här", icon: FilePlus, onSelect: () => createNote(folder.id) },
+    {
+      label: "Ny undermapp…",
+      icon: FolderPlus,
+      onSelect: () => {
+        setFolderName("");
+        setDialog({ type: "folder", parent: folder.id });
+      },
+    },
+    { label: "Flytta till", icon: FolderInput, items: parentChoices(folder) },
     { type: "separator" },
     {
       label: "Byt namn…",
@@ -840,7 +976,7 @@ export default function App() {
         >
           <img src="/noot.svg" alt="" />
           <span>noot</span>
-          <span className="version-label">2.0</span>
+          <span className="version-label">{version.replace(/\.0$/, "")}</span>
         </a>
         <button className="new-note" onClick={createNote}>
           <Plus size={18} />
@@ -867,7 +1003,10 @@ export default function App() {
           ))}
         </nav>
         <section className="folders-section">
-          <div className="section-label">
+          <div
+            className={`section-label ${dropTarget === "top" ? "drop-target" : ""}`}
+            {...dropZone("top", null, "folder")}
+          >
             <span>MINA MAPPAR</span>
             <IconButton
               icon={Plus}
@@ -879,27 +1018,59 @@ export default function App() {
             />
           </div>
           <nav aria-label="Mappar">
-            {folders.map((folder) => (
-              <button
-                key={folder.id}
-                className={`nav-item folder-nav ${view === folder.id ? "active" : ""}`}
-                data-tip={folder.name}
-                data-tip-clipped=""
-                aria-current={view === folder.id ? "page" : undefined}
-                onClick={() => chooseView(folder.id)}
-                onContextMenu={(e) =>
-                  openFrom(e, { items: folderItems(folder), label: folder.name })
-                }
-              >
-                <Folder size={17} strokeWidth={1.6} className="folder-icon" />
-                <span>{folder.name}</span>
-                <span className="folder-count">
-                  {liveNotes.filter((n) => n.folder_id === folder.id).length}
-                </span>
-              </button>
-            ))}
+            {folderTree(folders, collapsed).map(({ folder, depth, hasChildren }) => {
+              const open = !collapsed.has(folder.id);
+              const family = folderFamily(folders, folder.id);
+              return (
+                <div
+                  key={folder.id}
+                  className="folder-row"
+                  style={{ "--depth": Math.min(depth, 6) }}
+                >
+                  {hasChildren && (
+                    <button
+                      type="button"
+                      className="folder-toggle"
+                      aria-expanded={open}
+                      aria-label={`${open ? "Fäll ihop" : "Fäll ut"} ${folder.name}`}
+                      onClick={() => setFolderOpen(folder.id, !open)}
+                    >
+                      <ChevronRight size={12} />
+                    </button>
+                  )}
+                  <button
+                    className={`nav-item folder-nav ${view === folder.id ? "active" : ""} ${dropTarget === folder.id ? "drop-target" : ""}`}
+                    data-tip={folder.name}
+                    data-tip-clipped=""
+                    aria-current={view === folder.id ? "page" : undefined}
+                    onClick={() => chooseView(folder.id)}
+                    onKeyDown={(e) => {
+                      if (!hasChildren || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+                      e.preventDefault();
+                      setFolderOpen(folder.id, e.key === "ArrowRight");
+                    }}
+                    onContextMenu={(e) =>
+                      openFrom(e, { items: folderItems(folder), label: folder.name })
+                    }
+                    {...dragSource({ folder })}
+                    {...dropZone(folder.id, folder.id, "any")}
+                  >
+                    {hasChildren && open ? (
+                      <FolderOpen size={17} strokeWidth={1.6} className="folder-icon" />
+                    ) : (
+                      <Folder size={17} strokeWidth={1.6} className="folder-icon" />
+                    )}
+                    <span>{folder.name}</span>
+                    <span className="folder-count">
+                      {liveNotes.filter((n) => family.has(n.folder_id)).length}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
             <button
-              className={`nav-item ${view === "unfiled" ? "active" : ""}`}
+              className={`nav-item ${view === "unfiled" ? "active" : ""} ${dropTarget === "unfiled" ? "drop-target" : ""}`}
+              {...dropZone("unfiled", null, "note")}
               onClick={() => chooseView("unfiled")}
               onContextMenu={(e) =>
                 openFrom(e, { items: viewItems("unfiled"), label: "Utan mapp" })
@@ -1021,6 +1192,7 @@ export default function App() {
               <button
                 className={`note-preview ${selected?.id === note.id ? "selected" : ""}`}
                 key={note.id}
+                {...(note.trashed ? {} : dragSource({ note }))}
                 onClick={() => chooseNote(note)}
                 onContextMenu={(e) => {
                   setSelectedId(note.id);
@@ -1101,7 +1273,9 @@ export default function App() {
             />
             <span className="breadcrumb-folder">
               <FolderOpen size={15} />
-              {noteFolder?.name || "Utan mapp"}
+              <span data-tip={noteFolderPath.map((f) => f.name).join(" / ")} data-tip-clipped="">
+                {noteFolderPath.map((f) => f.name).join(" / ") || "Utan mapp"}
+              </span>
             </span>
             <ChevronRight size={13} />
             <span
@@ -1313,7 +1487,7 @@ export default function App() {
 
       {dialog?.type === "folder" && (
         <Modal
-          title={dialog.folder ? "Hantera mapp" : "Ny mapp"}
+          title={dialog.folder ? "Hantera mapp" : dialog.parent ? "Ny undermapp" : "Ny mapp"}
           onClose={() => !busy && setDialog(null)}
         >
           <form onSubmit={saveFolder}>
@@ -1370,7 +1544,7 @@ export default function App() {
         >
           <p className="modal-description">
             {dialog.type === "deleteFolder"
-              ? `Mappen ”${dialog.folder.name}” tas bort. Alla anteckningar behålls och flyttas till Utan mapp.`
+              ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2).name}”` : "upp till översta nivån"}.`
               : dialog.type === "deleteNote"
                 ? `”${dialog.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
                 : dialog.legacy
@@ -1466,7 +1640,7 @@ export default function App() {
           <div className="settings-about">
             <img src="/noot.svg" width="28" height="28" alt="" />
             <span>
-              Noot Next <span className="muted">2.0.0</span>
+              Noot Next <span className="muted">{version}</span>
             </span>
           </div>
         </Modal>

@@ -93,15 +93,12 @@ export function convertLegacy(files) {
   const tasks = ordered(readNeDB(files["tasks.db"]));
   const paintings = readNeDB(files["paintings.db"]);
   const folderIds = new Set(originalFolders.map((f) => f._id));
-  const folderName = (f, seen = new Set()) => {
-    if (seen.has(f._id)) throw new Error("Mapparna innehåller en cirkelreferens.");
-    seen.add(f._id);
-    const parent = originalFolders.find((p) => p._id === f.parentId);
-    return parent ? `${folderName(parent, seen)} / ${f.name}` : f.name;
-  };
+  // The old Noot could leave a parentId behind after the parent was deleted. It showed
+  // those folders at the top level, and so do we.
   const folders = originalFolders.map((f) => ({
     id: `legacy-folder-${f._id}`,
-    name: clip(folderName(f).trim() || "Namnlös mapp", 80),
+    name: clip((f.name || "").trim() || "Namnlös mapp", 80),
+    parent_id: folderIds.has(f.parentId) ? `legacy-folder-${f.parentId}` : null,
   }));
   const categoryIds = new Set(categories.map((c) => c._id));
   const orphans = tasks.filter((t) => !categoryIds.has(t.categoryId));

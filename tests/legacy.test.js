@@ -18,7 +18,9 @@ test("legacy import retains hierarchy, formatting, completion and drawings", () 
     "paintings.db": '{"_id":"drawing","strokes":"[]"}',
   };
   const result = convertLegacy(files);
-  assert.equal(result.folders[1].name, "Parent / Child");
+  assert.equal(result.folders[1].name, "Child");
+  assert.equal(result.folders[1].parent_id, "legacy-folder-parent");
+  assert.equal(result.folders[0].parent_id, null);
   assert.equal(result.notes[0].body, "- [x] **Bold**");
   assert.equal(result.notes[0].folder_id, "legacy-folder-child");
   assert.equal(result.notes.length, 2);
@@ -83,4 +85,21 @@ test("legacy plain text decodes entities, keeps line breaks and leaves URLs inta
     r.notes[0].body,
     "- [ ] https://y.se/?a=1&b_c\n  \\-855 / 69\n\n- [ ] **fet**  \n  rad två",
   );
+});
+test("legacy folders whose parent was deleted end up at the top level", () => {
+  const files = {
+    "folders.db": '{"_id":"f","name":"Kvar","parentId":"borta"}',
+    "categories.db": "",
+    "tasks.db": "",
+  };
+  const { folders } = prepareLegacyImport(files, { folders: [], notes: [] });
+  assert.deepEqual(folders, [{ id: "legacy-folder-f", name: "Kvar", parent_id: null }]);
+});
+test("importing again adds a new subfolder to the folder that is already there", () => {
+  const base = { "categories.db": "", "tasks.db": "" };
+  const parent = '{"_id":"p","name":"P"}';
+  const first = prepareLegacyImport({ ...base, "folders.db": parent }, { folders: [], notes: [] });
+  const files = { ...base, "folders.db": `${parent}\n{"_id":"c","name":"C","parentId":"p"}` };
+  const { folders } = prepareLegacyImport(files, first);
+  assert.deepEqual(folders, [{ id: "legacy-folder-c", name: "C", parent_id: "legacy-folder-p" }]);
 });

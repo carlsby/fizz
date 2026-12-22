@@ -9,6 +9,9 @@ use tauri_plugin_opener::OpenerExt;
 pub struct Folder {
     pub id: String,
     pub name: String,
+    /// The folder this one is in. Missing in backups from before subfolders.
+    #[serde(default)]
+    pub parent_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +43,51 @@ fn validate_folder(folder: &Folder) -> Result<(), String> {
         return Err("Mappnamnet måste innehålla 1–80 tecken.".into());
     }
     Ok(())
+}
+
+/// Checks that following the parents from a folder reaches the top level.
+fn check_folder_cycle(connection: &Connection, id: &str) -> Result<(), String> {
+    // UNION drops repeated rows, so the query also ends if there is a cycle.
+    let cycle: bool = connection
+        .query_row(
+            "WITH RECURSIVE above(id) AS (
+               SELECT parent_id FROM folders WHERE id=?1
+               UNION SELECT f.parent_id FROM folders f JOIN above a ON f.id=a.id
+             ) SELECT EXISTS(SELECT 1 FROM above WHERE id=?1)",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if cycle {
+        return Err("En mapp kan inte ligga i sig själv eller i sina undermappar.".into());
+    }
+    Ok(())
+}
+
+fn write_folder(connection: &mut Connection, folder: &Folder) -> Result<(), String> {
+    validate_folder(folder)?;
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    transaction
+        .execute(
+            "INSERT INTO folders(id,name,parent_id) VALUES (?1,?2,?3) ON CONFLICT(id) DO UPDATE SET name=excluded.name,parent_id=excluded.parent_id",
+            params![folder.id, folder.name.trim(), folder.parent_id],
+        )
+        .map_err(|e| e.to_string())?;
+    check_folder_cycle(&transaction, &folder.id)?;
+    transaction.commit().map_err(|e| e.to_string())
+}
+
+/// Deletes a folder and moves its subfolders and notes up one level.
+fn remove_folder(connection: &mut Connection, id: &str) -> Result<(), String> {
+    let transaction = connection.transaction().map_err(|e| e.to_string())?;
+    for sql in [
+        "UPDATE notes SET folder_id=(SELECT parent_id FROM folders WHERE id=?1) WHERE folder_id=?1",
+        "UPDATE folders SET parent_id=(SELECT parent_id FROM folders WHERE id=?1) WHERE parent_id=?1",
+        "DELETE FROM folders WHERE id=?1",
+    ] {
+        transaction.execute(sql, [id]).map_err(|e| e.to_string())?;
+    }
+    transaction.commit().map_err(|e| e.to_string())
 }
 
 fn validate_note(note: &Note) -> Result<(), String> {
@@ -86,14 +134,26 @@ fn import_into(connection: &mut Connection, data: Snapshot) -> Result<(), String
         return Err("Säkerhetskopian stöds inte eller är för stor.".into());
     }
     let transaction = connection.transaction().map_err(|e| e.to_string())?;
-    for folder in data.folders {
-        validate_folder(&folder)?;
+    for folder in &data.folders {
+        validate_folder(folder)?;
         transaction
             .execute(
                 "INSERT INTO folders (id,name) VALUES (?1,?2)",
                 params![folder.id, folder.name.trim()],
             )
             .map_err(|e| e.to_string())?;
+    }
+    // A parent may come later in the list, so parents are set once all folders exist.
+    for folder in data.folders.iter().filter(|f| f.parent_id.is_some()) {
+        transaction
+            .execute(
+                "UPDATE folders SET parent_id=?2 WHERE id=?1",
+                params![folder.id, folder.parent_id],
+            )
+            .map_err(|e| e.to_string())?;
+    }
+    for folder in &data.folders {
+        check_folder_cycle(&transaction, &folder.id)?;
     }
     for note in data.notes {
         write_note(&transaction, &note, true)?;
@@ -107,7 +167,10 @@ fn initialize(connection: &Connection) -> Result<(), String> {
             "PRAGMA foreign_keys=ON;
          PRAGMA journal_mode=WAL;
          CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-         CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS folders (
+           id TEXT PRIMARY KEY, name TEXT NOT NULL,
+           parent_id TEXT REFERENCES folders(id) ON DELETE SET NULL
+         );
          CREATE TABLE IF NOT EXISTS notes (
            id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
            folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL,
@@ -118,18 +181,35 @@ fn initialize(connection: &Connection) -> Result<(), String> {
          CREATE INDEX IF NOT EXISTS notes_favorite ON notes(favorite,trashed);",
         )
         .map_err(|e| e.to_string())?;
+    // Databases from 2.0.0 have no subfolders. Existing folders stay at the top level.
+    let has_parent: bool = connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('folders') WHERE name='parent_id')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if !has_parent {
+        connection
+            .execute(
+                "ALTER TABLE folders ADD COLUMN parent_id TEXT REFERENCES folders(id) ON DELETE SET NULL",
+                [],
+            )
+            .map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
 fn read_snapshot(connection: &Connection) -> Result<Snapshot, String> {
     let mut statement = connection
-        .prepare("SELECT id,name FROM folders ORDER BY rowid")
+        .prepare("SELECT id,name,parent_id FROM folders ORDER BY rowid")
         .map_err(|e| e.to_string())?;
     let folders = statement
         .query_map([], |r| {
             Ok(Folder {
                 id: r.get(0)?,
                 name: r.get(1)?,
+                parent_id: r.get(2)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -173,18 +253,14 @@ fn save_note(db: State<Database>, note: Note) -> Result<(), String> {
 
 #[tauri::command]
 fn save_folder(db: State<Database>, folder: Folder) -> Result<(), String> {
-    validate_folder(&folder)?;
-    db.0.lock().map_err(|e| e.to_string())?.execute("INSERT INTO folders(id,name) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET name=excluded.name", params![folder.id,folder.name.trim()]).map_err(|e| e.to_string())?;
-    Ok(())
+    let mut connection = db.0.lock().map_err(|e| e.to_string())?;
+    write_folder(&mut connection, &folder)
 }
 
 #[tauri::command]
 fn delete_folder(db: State<Database>, id: String) -> Result<(), String> {
-    db.0.lock()
-        .map_err(|e| e.to_string())?
-        .execute("DELETE FROM folders WHERE id=?1", [id])
-        .map_err(|e| e.to_string())?;
-    Ok(())
+    let mut connection = db.0.lock().map_err(|e| e.to_string())?;
+    remove_folder(&mut connection, &id)
 }
 
 #[tauri::command]
@@ -417,7 +493,8 @@ mod tests {
                 version: 2,
                 folders: vec![Folder {
                     id: "new".into(),
-                    name: "Ny".into()
+                    name: "Ny".into(),
+                    parent_id: None
                 }],
                 notes: vec![note]
             }
@@ -476,5 +553,85 @@ mod tests {
         let snapshot = read_snapshot(&c).unwrap();
         assert_eq!(snapshot.folders.len(), 1);
         assert_eq!(snapshot.notes.len(), 2);
+    }
+    fn folder(id: &str, parent: Option<&str>) -> Folder {
+        Folder {
+            id: id.into(),
+            name: id.into(),
+            parent_id: parent.map(Into::into),
+        }
+    }
+    fn parent(c: &Connection, id: &str) -> Option<String> {
+        c.query_row("SELECT parent_id FROM folders WHERE id=?1", [id], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    }
+    #[test]
+    fn databases_without_subfolders_are_upgraded_without_losing_anything() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+             INSERT INTO folders VALUES ('b','Andra'),('a','Första');",
+        )
+        .unwrap();
+        initialize(&c).unwrap();
+        initialize(&c).unwrap();
+        let folders = read_snapshot(&c).unwrap().folders;
+        assert_eq!(folders.len(), 2);
+        assert_eq!(folders[0].name, "Andra");
+        assert!(folders.iter().all(|f| f.parent_id.is_none()));
+    }
+    #[test]
+    fn folders_cannot_end_up_inside_themselves() {
+        let mut c = database();
+        write_folder(&mut c, &folder("child", Some("home"))).unwrap();
+        write_folder(&mut c, &folder("grandchild", Some("child"))).unwrap();
+        assert!(write_folder(&mut c, &folder("home", Some("grandchild"))).is_err());
+        assert!(write_folder(&mut c, &folder("home", Some("home"))).is_err());
+        assert!(write_folder(&mut c, &folder("lost", Some("missing"))).is_err());
+        assert_eq!(parent(&c, "home"), None);
+        assert_eq!(parent(&c, "grandchild").as_deref(), Some("child"));
+    }
+    #[test]
+    fn deleting_a_folder_moves_its_contents_up_one_level() {
+        let mut c = database();
+        write_folder(&mut c, &folder("child", Some("home"))).unwrap();
+        write_folder(&mut c, &folder("grandchild", Some("child"))).unwrap();
+        c.execute("UPDATE notes SET folder_id='child' WHERE id='first'", [])
+            .unwrap();
+        remove_folder(&mut c, "child").unwrap();
+        assert_eq!(parent(&c, "grandchild").as_deref(), Some("home"));
+        let notes = read_snapshot(&c).unwrap().notes;
+        assert_eq!(notes.len(), 2);
+        assert!(notes.iter().all(|n| n.folder_id.as_deref() == Some("home")));
+        remove_folder(&mut c, "home").unwrap();
+        assert_eq!(parent(&c, "grandchild"), None);
+        let notes = read_snapshot(&c).unwrap().notes;
+        assert!(notes.iter().all(|n| n.folder_id.is_none()));
+    }
+    #[test]
+    fn import_keeps_the_folder_structure_in_any_order() {
+        let mut c = database();
+        let import = |folders| Snapshot {
+            version: 2,
+            folders,
+            notes: vec![],
+        };
+        let data = import(vec![
+            folder("inner", Some("outer")),
+            folder("outer", Some("home")),
+        ]);
+        import_into(&mut c, data).unwrap();
+        assert_eq!(parent(&c, "inner").as_deref(), Some("outer"));
+        assert_eq!(parent(&c, "outer").as_deref(), Some("home"));
+        let cycle = import(vec![folder("x", Some("y")), folder("y", Some("x"))]);
+        assert!(import_into(&mut c, cycle).is_err());
+        assert_eq!(read_snapshot(&c).unwrap().folders.len(), 3);
+    }
+    #[test]
+    fn old_backups_without_parents_can_be_read() {
+        let f: Folder = serde_json::from_str(r#"{"id":"a","name":"A"}"#).unwrap();
+        assert!(f.parent_id.is_none());
     }
 }

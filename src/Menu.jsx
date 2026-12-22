@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 // Shared menu for dropdowns and right-click.
-// items: { label, icon, onSelect, danger, disabled, checked, shortcut, items }
+// items: { label, icon, onSelect, danger, disabled, checked, shortcut, items, depth }
 //        { type: "separator" } | { type: "label", label }
 
 const actionable = (item) => item && !item.type && !item.disabled && (item.onSelect || item.items);
@@ -176,7 +176,9 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
                 ? item.checked && <Check size={14} />
                 : Icon && <Icon size={15} strokeWidth={1.7} />}
             </span>
-            <span className="menu-text">{item.label}</span>
+            <span className="menu-text" style={{ paddingLeft: (item.depth || 0) * 14 }}>
+              {item.label}
+            </span>
             {item.shortcut && <kbd>{item.shortcut}</kbd>}
             {item.items && <ChevronRight size={14} className="menu-chevron" />}
           </button>

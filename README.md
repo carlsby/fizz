@@ -11,7 +11,8 @@
 ## Features
 
 - **Rich text editor** with headings, lists, checklists, links and images. Notes are stored as Markdown.
-- **Folders, favourites, search and sorting**, plus a trash with restore.
+- **Folders and subfolders** that you can rearrange by dragging.
+- **Favourites, search and sorting**, plus a trash with restore.
 - **Autosave** with a visible save status.
 - **Custom menus** on right-click, and tooltips that show each shortcut.
 - **Light and dark mode**, adjustable text size and a focus mode.
@@ -68,7 +69,7 @@ Notes are saved in `%APPDATA%\se.carlsby.noot.next\noot.sqlite3` on Windows. Use
 Open **Inställningar → Importera från gamla Noot**. The app reads `%APPDATA%\Noot\Noot_save` directly, or lets you pick the `.db` files yourself.
 
 - Each old list becomes a note with a checklist, and drawings become embedded images.
-- Nested folders become flat folders named `Parent / Child`.
+- Folders and subfolders keep their structure.
 - You can import more than once. Only missing notes are added, and edited notes are never overwritten.
 
 `node scripts/convert-legacy.mjs <Noot_save folder>` does the same conversion to a JSON file.
@@ -89,6 +90,7 @@ src/richtext.js        HTML ↔ Markdown and cleaning of pasted HTML
 src/Menu.jsx           Dropdowns and context menus
 src/Tooltip.jsx        Shared tooltip
 src/data.js            Tauri calls, browser preview and backup validation
+src/folders.js         Folder hierarchy
 src/legacy.js          Import from Noot 1.x
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
 scripts/               Start, build and conversion scripts
