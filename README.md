@@ -12,6 +12,7 @@
 
 - **Rich text editor** with headings, lists, checklists, links and images. Notes are stored as Markdown.
 - **Folders and subfolders** that you can rearrange by dragging.
+- **Opens where you left off**, in the same note and folder.
 - **Favourites, search and sorting**, plus a trash with restore.
 - **Autosave** with a visible save status.
 - **Custom menus** on right-click, and tooltips that show each shortcut.
@@ -91,6 +92,7 @@ src/Menu.jsx           Dropdowns and context menus
 src/Tooltip.jsx        Shared tooltip
 src/data.js            Tauri calls, browser preview and backup validation
 src/folders.js         Folder hierarchy
+src/place.js           Last open note and folder
 src/legacy.js          Import from Noot 1.x
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
 scripts/               Start, build and conversion scripts

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
 import { version } from "../package.json";
+import { readPlace, resolvePlace, writePlace } from "./place";
 import { api, native, newId, plainText, prepareBackup } from "./data";
 import { prepareLegacyImport } from "./legacy";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
@@ -204,6 +205,8 @@ export default function App() {
   const saving = useRef(null);
   const timer = useRef(null);
   const actionsRef = useRef({});
+  const place = useRef({});
+  const scrollRef = useRef(null);
 
   const replaceData = useCallback((next) => {
     dataRef.current = next;
@@ -274,8 +277,11 @@ export default function App() {
     setLoadError("");
     try {
       const result = await api("get_snapshot");
+      place.current = resolvePlace(readPlace(), result, Object.keys(labels));
       replaceData(result);
-      setSelectedId(result.notes.find((n) => !n.trashed)?.id || null);
+      setView(place.current.view);
+      setSelectedId(place.current.note);
+      setMobileEditor(place.current.editor);
     } catch (error) {
       setLoadError(String(error));
     }
@@ -929,6 +935,48 @@ export default function App() {
     return () => window.removeEventListener("resize", resizeTitle);
   }, [selected?.id, selected?.title, mobileEditor, focusMode]);
 
+  // Saved as you go rather than on close, so it also survives a crash or a restart.
+  const shownId = selected?.id;
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (!loaded) return;
+    const { note, scroll } = place.current;
+    place.current = {
+      view,
+      note: shownId ?? note,
+      editor: mobileEditor,
+      scroll: !shownId || shownId === note ? scroll : 0,
+    };
+    writePlace(place.current);
+  }, [loaded, view, shownId, mobileEditor]);
+  const rememberScroll = (e) => {
+    place.current.scroll = Math.round(e.currentTarget.scrollTop);
+    writePlace(place.current);
+  };
+  // Scrolls back once at startup. Images make the note taller as they load, so keep
+  // trying for a moment unless the user starts scrolling or typing.
+  useEffect(() => {
+    if (!loaded) return;
+    document.querySelector(".note-preview.selected")?.scrollIntoView({ block: "nearest" });
+    const box = scrollRef.current;
+    const target = place.current.scroll;
+    if (!box || !target) return;
+    const events = ["wheel", "pointerdown", "keydown"];
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timeout);
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
+    const observer = new ResizeObserver(() => {
+      box.scrollTop = target;
+      if (Math.abs(box.scrollTop - target) < 2) stop();
+    });
+    const timeout = setTimeout(stop, 3000);
+    events.forEach((name) => window.addEventListener(name, stop));
+    observer.observe(box.firstElementChild);
+    return stop;
+  }, [loaded]);
+
   if (!data)
     return (
       <main className="boot-state">
@@ -1363,7 +1411,12 @@ export default function App() {
                 </button>
               </div>
             )}
-            <div className="document-scroll" key={selected.id}>
+            <div
+              className="document-scroll"
+              key={selected.id}
+              ref={scrollRef}
+              onScroll={rememberScroll}
+            >
               <article className="document">
                 <textarea
                   ref={titleRef}
