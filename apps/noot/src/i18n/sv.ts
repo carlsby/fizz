@@ -247,4 +247,7 @@ export const sv: Record<string, string> = {
   Language: "Språk",
   System: "System",
   "System follows the language Windows uses.": "System följer språket i Windows.",
+
+  // Import from Noot 1.x
+  "A file from the old Noot is larger than 50 MB.": "En fil från gamla Noot är större än 50 MB.",
 };
