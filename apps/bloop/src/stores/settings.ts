@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { sqliteStorage } from "@fizz/hooks";
+import { CASCADIA_CODE, JETBRAINS_MONO, MONO_FONTS, SEGOE_UI, UI_FONTS } from "@fizz/theme";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type ShortcutAction =
@@ -55,31 +56,7 @@ export const ACCENTS = [
   { id: "graphite", name: "Graphite", light: "#3a3a3a", dark: "#d4d4d4" },
 ] as const;
 
-const SEGOE_UI = {
-  name: "Segoe UI (Windows)",
-  css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
-};
-const JETBRAINS_MONO = {
-  name: "JetBrains Mono",
-  css: '"JetBrains Mono Variable", Consolas, monospace',
-};
-const CASCADIA_CODE = {
-  name: "Cascadia Code",
-  css: '"Cascadia Code", "Cascadia Mono", Consolas, monospace',
-};
-
-export const UI_FONTS = [
-  SEGOE_UI,
-  { name: "Inter", css: '"Inter Variable", system-ui, sans-serif' },
-];
-
-export const MONO_FONTS = [
-  JETBRAINS_MONO,
-  { name: "Fira Code", css: '"Fira Code Variable", Consolas, monospace' },
-  { name: "IBM Plex Mono", css: '"IBM Plex Mono", Consolas, monospace' },
-  CASCADIA_CODE,
-  { name: "Consolas", css: "Consolas, monospace" },
-];
+export { MONO_FONTS, UI_FONTS };
 
 export interface Settings {
   theme: ThemeMode;
