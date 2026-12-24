@@ -131,7 +131,7 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem("noot-next.collapsed") ?? "null");
+      const stored: unknown = JSON.parse(localStorage.getItem("noot.collapsed") ?? "null");
       return new Set(Array.isArray(stored) ? stored.map(String) : []);
     } catch {
       return new Set<string>();
@@ -142,10 +142,10 @@ export default function App() {
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   // Only "light" and "dark" are ever stored, by the settings dialog.
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem("noot-next.theme") as Theme | null) || "light",
+    () => (localStorage.getItem("noot.theme") as Theme | null) || "light",
   );
   const [fontSize, setFontSize] = useState(() =>
-    Math.min(20, Math.max(14, Number(localStorage.getItem("noot-next.fontSize")) || 16)),
+    Math.min(20, Math.max(14, Number(localStorage.getItem("noot.fontSize")) || 16)),
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const editorHandle = useRef<EditorHandle>(null);
@@ -181,10 +181,10 @@ export default function App() {
   }, [toast]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("noot-next.theme", theme);
+    localStorage.setItem("noot.theme", theme);
   }, [theme]);
   useEffect(() => {
-    localStorage.setItem("noot-next.fontSize", String(fontSize));
+    localStorage.setItem("noot.fontSize", String(fontSize));
   }, [fontSize]);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -278,7 +278,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("noot-next.collapsed", JSON.stringify([...collapsed]));
+    localStorage.setItem("noot.collapsed", JSON.stringify([...collapsed]));
   }, [collapsed]);
   const setFolderOpen = (id: string, open: boolean) =>
     setCollapsed((current) => {

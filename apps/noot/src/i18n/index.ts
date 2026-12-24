@@ -21,7 +21,7 @@ export type Lang = (typeof LANGUAGES)[number]["id"];
 /** "system" follows the language Windows shows its menus in. */
 export type LanguageSetting = "system" | Lang;
 
-const KEY = "noot-next.language";
+const KEY = "noot.language";
 const isLang = (value: unknown): value is Lang => LANGUAGES.some((l) => l.id === value);
 
 // localStorage and navigator are missing when the tests run in Node.

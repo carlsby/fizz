@@ -13,7 +13,7 @@ import { t } from "../i18n";
 /** True in the desktop app, false in the browser preview. */
 export const native = isTauri();
 
-const PREVIEW_KEY = "noot-next.preview.v2";
+const PREVIEW_KEY = "noot.preview.v2";
 
 function readPreview(): Snapshot {
   const stored = localStorage.getItem(PREVIEW_KEY);
