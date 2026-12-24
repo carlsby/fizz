@@ -17,6 +17,7 @@
 - **Autosave** with a visible save status.
 - **Custom menus** on right-click, and tooltips that show each shortcut.
 - **Light and dark mode**, adjustable text size and a focus mode.
+- **English and Swedish**: the interface is in English and Swedish. It follows the language Windows uses, or the one you choose in Settings.
 - **Backups**: export and import everything as JSON, or a single note as Markdown.
 - **Private**: no accounts, no sync and no telemetry.
 
