@@ -10,7 +10,6 @@ import type {
 import {
   ArrowDownToLine,
   ArrowLeft,
-  ArrowUpFromLine,
   ArrowUpDown,
   Check,
   CheckCheck,
@@ -29,7 +28,6 @@ import {
   FolderPlus,
   LoaderCircle,
   Menu,
-  Moon,
   MoreHorizontal,
   Pencil,
   PanelLeftClose,
@@ -37,7 +35,6 @@ import {
   Search,
   Settings2,
   Star,
-  Sun,
   Trash2,
   Undo2,
   X,
@@ -55,6 +52,8 @@ import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
 import { IconButton } from "./IconButton";
 import { Modal } from "./Modal";
+import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { ShortcutsDialog } from "./dialogs/ShortcutsDialog";
 import { safeHref } from "./richtext";
 import type {
   Backup,
@@ -80,50 +79,6 @@ const labels: Record<string, string> = {
   trash: "Papperskorg",
   unfiled: "Utan mapp",
 };
-// Each group is a title and its rows; a row is a label and one or more key combinations.
-const shortcutGroups: [string, [string, ...string[]][]][] = [
-  [
-    "Appen",
-    [
-      ["Ny anteckning", "Ctrl N"],
-      ["Sök i aktuell vy", "Ctrl K"],
-      ["Spara direkt", "Ctrl S"],
-      ["Stäng dialog eller meny", "Esc"],
-    ],
-  ],
-  [
-    "Text",
-    [
-      ["Fetstil", "Ctrl B"],
-      ["Kursiv", "Ctrl I"],
-      ["Understruken", "Ctrl U"],
-      ["Genomstruken", "Ctrl Shift X"],
-      ["Rensa formatering", "Ctrl Mellanslag"],
-    ],
-  ],
-  [
-    "Stycken",
-    [
-      ["Rubrik 1, 2 eller 3", "Ctrl 1", "Ctrl 2", "Ctrl 3"],
-      ["Brödtext", "Ctrl 0"],
-      ["Numrerad lista", "Ctrl Shift 7"],
-      ["Punktlista", "Ctrl Shift 8"],
-      ["Checklista", "Ctrl Shift 9"],
-      ["Bocka av punkt", "Ctrl Enter"],
-      ["Ändra indrag i lista", "Tab", "Shift Tab"],
-    ],
-  ],
-  [
-    "Redigering",
-    [
-      ["Ångra", "Ctrl Z"],
-      ["Gör om", "Ctrl Y"],
-      ["Lägg till eller redigera länk", "Ctrl L"],
-      ["Öppna länk", "Ctrl Klick"],
-      ["Klistra in utan format", "Ctrl Shift V"],
-    ],
-  ],
-];
 const dateLabel = (value: number) =>
   new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" }).format(value);
 const countWords = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
@@ -1600,80 +1555,16 @@ export default function App() {
         </Modal>
       )}
       {dialog?.type === "settings" && (
-        <Modal title="Inställningar" wide onClose={() => setDialog(null)}>
-          <div className="setting-row">
-            <div>
-              <strong>Utseende</strong>
-              <span>Välj ljus eller mörk arbetsyta.</span>
-            </div>
-            <div className="theme-switch">
-              <button
-                aria-pressed={theme === "light"}
-                className={theme === "light" ? "active" : ""}
-                onClick={() => setTheme("light")}
-              >
-                <Sun size={16} />
-                Ljust
-              </button>
-              <button
-                aria-pressed={theme === "dark"}
-                className={theme === "dark" ? "active" : ""}
-                onClick={() => setTheme("dark")}
-              >
-                <Moon size={16} />
-                Mörkt
-              </button>
-            </div>
-          </div>
-          <div className="setting-row">
-            <div>
-              <label htmlFor="font-size">
-                <strong>Textstorlek</strong>
-              </label>
-              <span>För texten i dina anteckningar.</span>
-            </div>
-            <div className="font-range">
-              <input
-                id="font-size"
-                type="range"
-                min="14"
-                max="20"
-                style={{ "--fill": `${((fontSize - 14) / 6) * 100}%` } as CSSProperties}
-                value={fontSize}
-                onChange={(e) => setFontSize(Number(e.target.value))}
-              />
-              <span>{fontSize} px</span>
-            </div>
-          </div>
-          <div className="settings-section">
-            <h3>Säkerhetskopiering</h3>
-            <p>
-              {ipc.native
-                ? "Anteckningarna sparas lokalt i en SQLite-databas. Exportera en säkerhetskopia för att spara en extra kopia eller flytta till en annan dator."
-                : "Det här är webbförhandsvisningen. Anteckningarna sparas i webbläsaren, separat från skrivbordsappen. Exportera dem innan du rensar webbläsardata."}
-            </p>
-            <div className="backup-actions">
-              <button className="secondary-button" disabled={busy} onClick={exportBackup}>
-                <ArrowDownToLine size={16} />
-                Exportera säkerhetskopia
-              </button>
-              <button
-                className="secondary-button"
-                disabled={busy}
-                onClick={() => fileRef.current?.click()}
-              >
-                <ArrowUpFromLine size={16} />
-                Importera
-              </button>
-            </div>
-          </div>
-          <div className="settings-about">
-            <img src="/noot.svg" width="28" height="28" alt="" />
-            <span>
-              Noot Next <span className="muted">{version}</span>
-            </span>
-          </div>
-        </Modal>
+        <SettingsDialog
+          theme={theme}
+          onTheme={setTheme}
+          fontSize={fontSize}
+          onFontSize={setFontSize}
+          busy={busy}
+          onExport={exportBackup}
+          onImport={() => fileRef.current?.click()}
+          onClose={() => setDialog(null)}
+        />
       )}
       {menu && <PopupMenu {...menu} onClose={closeMenu} />}
       <Tooltip />
@@ -1727,36 +1618,7 @@ export default function App() {
           </form>
         </Modal>
       )}
-      {dialog?.type === "shortcuts" && (
-        <Modal title="Lite mindre klickande" wide onClose={() => setDialog(null)}>
-          <div className="shortcuts">
-            {shortcutGroups.map(([title, rows]) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                {rows.map(([label, ...combos]) => (
-                  <div key={label}>
-                    <span>{label}</span>
-                    <span className="shortcut-keys">
-                      {combos.map((combo) => (
-                        <span key={combo}>
-                          {combo.split(" ").map((key) => (
-                            <kbd key={key}>{key}</kbd>
-                          ))}
-                        </span>
-                      ))}
-                    </span>
-                  </div>
-                ))}
-              </section>
-            ))}
-          </div>
-          <p className="modal-description">
-            På Mac använder du ⌘ i stället för Ctrl. Du kan också skriva - , 1. , [] eller # i
-            början av en rad för lista, numrerad lista, checklista eller rubrik. Högerklicka för
-            fler val.
-          </p>
-        </Modal>
-      )}
+      {dialog?.type === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }
