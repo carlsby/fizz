@@ -22,16 +22,16 @@ export function useHistory<T = unknown>(kind: string, limit = 50) {
     return () => { set.delete(reload); };
   }, [kind, reload]);
 
-  const notify = () => listeners.get(kind)?.forEach((fn) => fn());
+  const notify = useCallback(() => listeners.get(kind)?.forEach((fn) => fn()), [kind]);
 
   const add = useCallback(async (title: string, payload: T) => {
     if (!enabled) return;
     await dbApi.historyAdd(kind, title, payload, keep);
     notify();
-  }, [kind, enabled, keep]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind, enabled, keep, notify]);
 
-  const remove = useCallback(async (id: number) => { await dbApi.historyDelete(id); notify(); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const clear = useCallback(async () => { await dbApi.historyClear(kind); notify(); }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const remove = useCallback(async (id: number) => { await dbApi.historyDelete(id); notify(); }, [notify]);
+  const clear = useCallback(async () => { await dbApi.historyClear(kind); notify(); }, [kind, notify]);
 
   return { entries, add, remove, clear, reload };
 }
