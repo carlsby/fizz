@@ -36,3 +36,17 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: cargo test --workspace --locked
+
+  # Relative links and images in the documentation must point at files and
+  # headings that exist. External links are not checked, so the job never
+  # depends on other sites.
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --offline --include-fragments --no-progress
+            README.md CONTRIBUTING.md SECURITY.md 'docs/*.md' 'apps/*/README.md'
+          fail: true

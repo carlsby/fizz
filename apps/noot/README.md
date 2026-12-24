@@ -1,12 +1,12 @@
-<img src="public/noot.svg" alt="Noot logo" width="64" />
+[← Fizz](../../README.md)
+
+<img src="public/noot.svg" alt="Noot" width="64" />
 
 # Noot
 
-**Noot** is a quiet, local-first notes app for the desktop. Version 2 is a complete rewrite. The interface is in Swedish. See [Stack](#stack) for what it is built with.
+**Noot** is a quiet, local-first notes app for Windows. Write in a rich text editor, keep your notes in folders, and find them again with search, favourites and sorting. Everything stays on your computer: there are no accounts, no sync and no telemetry.
 
 ![Noot in dark mode](docs/screenshot.png)
-
-> Looking for the original Electron app (1.x)? It lives on in the [`electron`](https://github.com/carlsby/noot/tree/electron) branch.
 
 ## Features
 
@@ -17,33 +17,8 @@
 - **Autosave** with a visible save status.
 - **Custom menus** on right-click, and tooltips that show each shortcut.
 - **Light and dark mode**, adjustable text size and a focus mode.
-- **English and Swedish**: the interface is in English and Swedish. It follows the language Windows uses, or the one you choose in Settings.
+- **English and Swedish.** Noot follows the language Windows uses, or the one you choose in Settings.
 - **Backups**: export and import everything as JSON, or a single note as Markdown.
-- **Private**: no accounts, no sync and no telemetry.
-
-## Getting started
-
-You need [Node.js](https://nodejs.org) 24 or later and [Rust](https://rustup.rs) (stable). On Windows you also need the Visual Studio C++ Build Tools, the Windows SDK and WebView2.
-
-Noot lives in the [Fizz](../../README.md) repository. Run the commands from its root.
-
-```bash
-git clone https://github.com/carlsby/fizz.git
-cd fizz
-npm install
-npm run dev -w apps/noot
-```
-
-| Command                          | What it does                                      |
-| -------------------------------- | ------------------------------------------------- |
-| `npm run dev -w apps/noot`       | Runs the desktop app in development mode          |
-| `npm run build -w apps/noot`     | Builds the Windows installer                      |
-| `npm run dev:web -w apps/noot`   | Runs a browser preview at `http://127.0.0.1:1420` |
-| `npm test -w apps/noot`          | Runs the tests                                    |
-| `npm run typecheck -w apps/noot` | Checks the TypeScript types                       |
-| `cargo test -p noot`             | Runs the Rust tests                               |
-
-The installer ends up in `target/release/bundle/nsis/` at the root. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 
 ## Keyboard shortcuts
 
@@ -66,11 +41,9 @@ You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
 ## Your data
 
-Notes are saved in `%APPDATA%\se.carlsby.noot\noot.sqlite3` on Windows. Use **Settings → Export backup** for a portable backup.
+Notes are saved in `%APPDATA%\se.carlsby.noot\noot.sqlite3`. Use **Settings → Export backup** for a portable backup.
 
-### Upgrading from Noot Next
-
-Noot used to be called Noot Next. Installing Noot removes Noot Next, and on its first start Noot copies the notes, folders and settings over. The old data is kept in `%APPDATA%\se.carlsby.noot.next.old\` and is never deleted automatically. If both folders already have notes, Noot leaves the old one alone.
+Noot used to be called Noot Next. Installing Noot removes Noot Next, and on its first start Noot moves the notes, folders and settings over automatically. The old folder is kept as `%APPDATA%\se.carlsby.noot.next.old\` and is never deleted.
 
 ### Moving from Noot 1.x
 
@@ -80,14 +53,23 @@ Open **Settings → Import from the old Noot**. Noot reads `%APPDATA%\Noot\Noot_
 - Folders and subfolders keep their structure.
 - You can import more than once. Only missing notes are added, and edited notes are never overwritten. Noot 1.x itself is not changed.
 
-## Security
+## Security and privacy
 
+- No accounts, no sync, no telemetry, and no network requests of its own.
 - Stored notes are rendered without interpreting raw HTML. The only exception is a bare `<u>` for underline.
 - Pasted HTML is rebuilt from an allowlist of tags and attributes.
-- Only `http`, `https` and `mailto` links can be opened, and Rust checks them again.
-- Images are embedded in the note (max 1.5 MB). External images are never loaded.
+- Only `http`, `https` and `mailto` links can be opened, and Rust checks them again before they open.
+- Images are embedded in the note. External images are never loaded.
 
-## Project structure
+## Limitations
+
+- Notes stay on one computer. Use a backup to move them to another.
+- Images can be at most 1.5 MB each.
+- The browser preview (`npm run dev:web -w apps/noot`) keeps its notes in the browser's localStorage, separate from the desktop app.
+
+## Development
+
+See [Development](../../docs/development.md) for requirements, commands and tests. What is special about Noot:
 
 ```text
 src/App.tsx            Interface and workflows
@@ -99,6 +81,7 @@ src/IconButton.tsx     Buttons that only show an icon
 src/Modal.tsx          The frame around every dialog
 src/Toast.tsx          Short messages at the bottom of the window
 src/dialogs/           Folder, link, settings, shortcut and confirm dialogs
+src/i18n/              t("English text") and the Swedish dictionary
 src/lib/ipc.ts         Tauri calls and the browser preview's storage
 src/data.ts            Backup validation and plain text previews
 src/folders.ts         Folder hierarchy
@@ -106,6 +89,7 @@ src/place.ts           Last open note and folder
 src/legacy.ts          Import from Noot 1.x
 src/types.ts           Types for notes, folders and settings
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
+src-tauri/src/migrate.rs  Moving the data over from Noot Next
 tests/                 Tests, run with Vitest
 ```
 

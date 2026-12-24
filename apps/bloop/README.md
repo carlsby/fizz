@@ -1,10 +1,10 @@
+[← Fizz](../../README.md)
+
 <img src="public/bloop.svg" alt="Bloop" width="64" />
 
 # Bloop
 
-Bloop is a Windows app for looking up DNS records and WHOIS data, seeing which devices are on your network, and a few everyday developer chores. Everything runs on your own computer: there are no accounts and no telemetry.
-
-The interface is in English and Swedish. See [Stack](#stack) for what it is built with.
+Bloop is a Windows app for looking up DNS records and WHOIS data, seeing which devices are on your network, and a few everyday developer chores, in tabs that keep their state. Everything runs on your own computer: there are no accounts and no telemetry.
 
 ## Features
 
@@ -37,32 +37,50 @@ The terminal panel works like VS Code's. The `+` button opens your default shell
 
 ### Language
 
-You choose English or Swedish under Settings → Language, or search "language" / "språk" in the command palette. **System** follows the Windows display language. Error messages that come from Windows or from network services are shown as they are.
+The interface is in English and Swedish. You choose English or Swedish under Settings → Language, or search "language" / "språk" in the command palette. **System** follows the Windows display language. Error messages that come from Windows or from network services are shown as they are.
+
+## Keyboard shortcuts
+
+You can change every shortcut under Settings → Keyboard shortcuts.
+
+| Shortcut                      | Action                        |
+| ----------------------------- | ----------------------------- |
+| `Ctrl+K`                      | Command palette               |
+| `Ctrl+B`                      | Show or hide the sidebar      |
+| `` Ctrl+` ``                  | Show or hide the terminal     |
+| `Ctrl+Ö`                      | New terminal                  |
+| `F11`                         | Terminal in full screen       |
+| `Ctrl+W` / `Ctrl+Shift+T`     | Close tab / reopen closed tab |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next tab / previous tab       |
+| `Ctrl+,`                      | Settings                      |
+| `Ctrl+Shift+H`                | Home                          |
+
+## Your data
+
+Bloop keeps its data in `%APPDATA%\se.carlsby.bloop\`: `bloop.db` (settings, open tabs, history, snippets and saved commands) and `manuf.txt` (the list of network card makers). Settings → History & data can open, export, import or reset it.
+
+## Security and privacy
+
+- **No shell string building from tool input.** Programs are started with argument vectors. Host names and IP addresses are validated in Rust before use. The only place a command string reaches a shell is the Command Runner, where you typed it on purpose. PowerShell scripts are passed with `-EncodedCommand`, and values inside them are validated and single-quote escaped.
+- **Passwords** are generated with the Web Crypto API (rejection sampling, no modulo bias). They are never saved or sent anywhere.
+- **Local-first.** No accounts, telemetry or background network activity. Network requests happen only when you run a tool that needs them. Two exceptions, both triggered by a scan: Network Devices sends mDNS and SSDP queries on your local network, and it downloads the maker list from wireshark.org at most every 60 days. The Public IP tool lists the services it contacted. Monaco, fonts and every other asset are bundled, so nothing is loaded from a CDN.
+- **Links** from the terminal and the Markdown preview are only opened if they are `http`, `https` or `mailto`, and Rust checks them before they open.
+
+## Limitations
+
+- **nslookup** prints localized labels on Windows and no TTLs. Bloop parses its answers on a best-effort basis and always shows the raw output too. Resolve-DnsName is parsed exactly but does not support CAA.
+- **Network Devices** can't see devices on other subnets or VLANs (guest networks, for example). Phones in sleep mode may not answer until they wake up.
+- **WSL shells** need at least one installed distribution.
 
 ## Development
 
-Requirements: Windows 10/11, Rust (MSVC toolchain), Visual Studio C++ build tools, Node.js 24+, WebView2.
-
-Run the commands from the root of the Fizz repository.
+See [Development](../../docs/development.md) for requirements, commands and tests. Bloop also has live checks against the real network and operating system (LAN scan, ConPTY, WHOIS), skipped by default:
 
 ```powershell
-npm install                   # installs every app in the repository
-npm run dev -w apps/bloop     # run the app with hot reload
-npm run build -w apps/bloop   # release build + NSIS installer in target/release/bundle/nsis
+cargo test -p bloop --lib -- --ignored --nocapture
 ```
 
-Tests:
-
-```powershell
-npm test -w apps/bloop                            # frontend unit tests (vitest), including missing Swedish translations
-npm run typecheck -w apps/bloop
-cargo test -p bloop --lib                         # Rust unit tests
-cargo test -p bloop --lib -- --ignored --nocapture # live checks against the real network and OS (LAN scan, ConPTY, WHOIS)
-```
-
-> On Windows, run `npm test` from a shell whose current directory uses an upper-case drive letter (`C:\…`). A lower-case `c:\` cwd makes Vitest load two copies of itself and every suite fails with "Cannot read properties of undefined (reading 'config')".
-
-## Architecture
+### Architecture
 
 ```
 src/                      React frontend
@@ -70,10 +88,10 @@ src/                      React frontend
   components/             Shared UI (ui/, Editor, HistoryPanel, OutputLog, ToolHeader, ContextMenu)
   features/<area>/        One folder per tool area (dns, network, env, utils, settings, home)
   i18n/                   t("English text") and the Swedish dictionary (sv.ts)
-  hooks/                  useTabState (per-tab persisted state), useProcess (streamed processes), useHistory
+  hooks/                  useTabState and useHistory (from @fizz/hooks), useProcess (streamed processes)
   lib/ipc.ts              Typed wrappers for every Rust command; keep in sync with src-tauri
-  lib/storage.ts          Zustand persist adapter backed by SQLite (debounced)
   stores/                 settings, workspace (tabs/sidebar), shell detection, toasts, running processes
+                          (persisted in SQLite through @fizz/hooks)
   tools/registry.tsx      Tool definitions (lazy-loaded); add new tools here
 
 src-tauri/src/            Rust backend
@@ -82,8 +100,8 @@ src-tauri/src/            Rust backend
   pty.rs                  Interactive terminals on ConPTY (portable-pty), one per shell profile
   net/                    dns (hickory), dns_cli (nslookup, Resolve-DnsName), whois, public_ip,
                           lan (ping sweep + ARP table), discovery (mDNS, SSDP/UPnP, maker list)
-  tools/                  files, system (app info, Windows Terminal font)
-  db.rs                   SQLite: kv (UI state), history, snippets, saved commands, export/import
+  tools/                  files, system (app info, opening links, Windows Terminal font)
+  db.rs                   SQLite: kv and history (from fizz-core), snippets, saved commands, export/import
 ```
 
 ### Adding a tool
@@ -93,19 +111,6 @@ src-tauri/src/            Rust backend
 3. Register it in `src/tools/registry.tsx`.
 4. Wrap visible text in `t("…")` and add the Swedish text to `src/i18n/sv.ts`. The test suite fails if one is missing.
 5. If it needs native code, add a `#[tauri::command]` in `src-tauri/src`, register it in `lib.rs`, and add a typed wrapper in `src/lib/ipc.ts`.
-
-## Security and privacy
-
-- **No shell string building from tool input.** Programs are started with argument vectors. Host names and IP addresses are validated in Rust before use. The only place a command string reaches a shell is the Command Runner, where you typed it on purpose. PowerShell scripts are passed with `-EncodedCommand`, and values inside them are validated and single-quote escaped.
-- **Passwords** are generated with the Web Crypto API (rejection sampling, no modulo bias). They are never saved or sent anywhere.
-- **Local-first.** No accounts, telemetry or background network activity. Network requests happen only when you run a tool that needs them. Two exceptions, both triggered by a scan: Network Devices sends mDNS and SSDP queries on your local network, and it downloads the maker list from wireshark.org at most every 60 days. The Public IP tool lists the services it contacted. Monaco, fonts and every other asset are bundled, so nothing is loaded from a CDN.
-- **Data location:** `%APPDATA%\se.carlsby.bloop\` (`bloop.db`, `manuf.txt`). Settings → History & data can open, export, import or reset it.
-
-## Notes and limitations
-
-- **nslookup** prints localized labels on Windows and no TTLs. Bloop parses its answers on a best-effort basis and always shows the raw output too. Resolve-DnsName is parsed exactly but does not support CAA.
-- **Network Devices** can't see devices on other subnets or VLANs (guest networks, for example). Phones in sleep mode may not answer until they wake up.
-- **WSL shells** need at least one installed distribution.
 
 ## Stack
 
