@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
-  ButtonHTMLAttributes,
   ChangeEvent,
   CSSProperties,
   DragEvent as ReactDragEvent,
   FormEvent,
   MouseEvent as ReactMouseEvent,
-  ReactNode,
   UIEvent,
 } from "react";
 import {
@@ -55,6 +53,8 @@ import type { MenuItem, MenuProps } from "./Menu";
 import RichEditor from "./RichEditor";
 import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
+import { IconButton } from "./IconButton";
+import { Modal } from "./Modal";
 import { safeHref } from "./richtext";
 import type {
   Backup,
@@ -134,82 +134,6 @@ const closestTo = (target: EventTarget | null, selector: string) =>
 /** Whether a note's folder is in a set of folder ids. Notes without a folder are in none. */
 const inFolders = (family: Set<string>, folderId: string | null) =>
   folderId !== null && family.has(folderId);
-
-type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  icon?: LucideIcon;
-  label: string;
-  keys?: string;
-};
-
-function IconButton({ icon: Icon, label, keys, children, ...props }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      className="icon-button"
-      data-tip={label}
-      data-keys={keys}
-      aria-label={label}
-      {...props}
-    >
-      {Icon && <Icon size={17} strokeWidth={1.7} />}
-      {children}
-    </button>
-  );
-}
-
-interface ModalProps {
-  title: string;
-  children: ReactNode;
-  onClose: () => void;
-  wide?: boolean;
-}
-
-function Modal({ title, children, onClose, wide = false }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    // Focus can only be on an HTML element here, so it can be given back on close.
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = ref.current;
-    if (!dialog) return;
-    dialog.showModal();
-    // showModal focuses the close button, so move on to the text field if there is one.
-    const field = dialog.querySelector<HTMLInputElement>(".text-input");
-    field?.focus();
-    field?.select();
-    return () => {
-      dialog.close();
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`modal ${wide ? "wide" : ""}`}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          const r = e.currentTarget.getBoundingClientRect();
-          if (
-            e.clientX < r.left ||
-            e.clientX > r.right ||
-            e.clientY < r.top ||
-            e.clientY > r.bottom
-          )
-            onClose();
-        }
-      }}
-    >
-      <header className="modal-header">
-        <h2>{title}</h2>
-        <IconButton icon={X} label="Stäng dialog" keys="Esc" onClick={onClose} />
-      </header>
-      {children}
-    </dialog>
-  );
-}
 
 /** The dialog that is open, and what it is about. */
 type Dialog =
