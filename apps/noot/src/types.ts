@@ -65,3 +65,8 @@ export interface Settings {
   /** Editor font size in pixels, 14–20. */
   fontSize: number;
 }
+
+export type ToastKind = "success" | "info" | "error";
+
+/** Shows a short message at the bottom of the window. */
+export type Notify = (message: string, kind?: ToastKind) => void;
