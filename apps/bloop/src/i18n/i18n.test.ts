@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { missingFrom, placeholderMismatches, textsIn } from "@fizz/i18n/testing";
 import { sv } from "./sv";
 import { TOOLS, type ToolCategory } from "@/tools/registry";
 import { SECTIONS } from "@/features/settings/sections";
@@ -11,21 +12,10 @@ const SOURCES = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
-/** Every literal passed to t("…") in the app. */
-function literalKeys(): Set<string> {
-  const keys = new Set<string>();
-  for (const text of Object.values(SOURCES)) {
-    for (const m of text.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g))
-      keys.add(JSON.parse(`"${m[1]}"`));
-  }
-  return keys;
-}
-
 describe("Swedish translations", () => {
   it("cover every t() literal", () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(20);
-    const missing = [...literalKeys()].filter((k) => !(k in sv));
-    expect(missing).toEqual([]);
+    expect(missingFrom(textsIn(SOURCES), sv)).toEqual([]);
   });
 
   it("cover labels that are translated where they are shown", () => {
@@ -38,16 +28,10 @@ describe("Swedish translations", () => {
       ...ACCENTS.map((a) => a.name),
       ...RESOLVERS.filter((r) => r.id === "system" || r.id === "custom").map((r) => r.label),
     ];
-    expect(keys.filter((k) => !(k in sv))).toEqual([]);
+    expect(missingFrom(keys, sv)).toEqual([]);
   });
 
   it("keep the same {placeholders} as the English text", () => {
-    const names = (s: string) =>
-      [...s.matchAll(/\{(\w+)\}/g)]
-        .map((m) => m[1])
-        .sort()
-        .join(",");
-    const wrong = Object.entries(sv).filter(([en, text]) => names(en) !== names(text));
-    expect(wrong).toEqual([]);
+    expect(placeholderMismatches(sv)).toEqual([]);
   });
 });
