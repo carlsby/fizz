@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type {
+  ButtonHTMLAttributes,
+  ChangeEvent,
+  CSSProperties,
+  DragEvent as ReactDragEvent,
+  FormEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+  UIEvent,
+} from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -34,26 +44,44 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
 import { version } from "../package.json";
 import { readPlace, resolvePlace, writePlace } from "./place";
 import { newId, plainText, prepareBackup } from "./data";
 import * as ipc from "./lib/ipc";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
+import type { MenuItem, MenuProps } from "./Menu";
 import RichEditor from "./RichEditor";
+import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
 import { safeHref } from "./richtext";
+import type {
+  Backup,
+  BuiltInView,
+  // Folder is also an icon from lucide-react.
+  Folder as FolderData,
+  Note,
+  Notify,
+  Place,
+  Snapshot,
+  SortOrder,
+  Theme,
+  ToastKind,
+  View,
+} from "./types";
 
 const DEV = import.meta.env?.DEV;
 
-const labels = {
+const labels: Record<string, string> = {
   all: "Alla anteckningar",
   favorites: "Favoriter",
   recent: "Senaste",
   trash: "Papperskorg",
   unfiled: "Utan mapp",
 };
-const shortcutGroups = [
+// Each group is a title and its rows; a row is a label and one or more key combinations.
+const shortcutGroups: [string, [string, ...string[]][]][] = [
   [
     "Appen",
     [
@@ -96,11 +124,24 @@ const shortcutGroups = [
     ],
   ],
 ];
-const dateLabel = (value) =>
+const dateLabel = (value: number) =>
   new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" }).format(value);
-const countWords = (body) => plainText(body).split(/\s+/).filter(Boolean).length;
+const countWords = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
 
-function IconButton({ icon: Icon, label, keys, children, ...props }) {
+/** The element an event happened in that matches selector, if the target is an element. */
+const closestTo = (target: EventTarget | null, selector: string) =>
+  target instanceof Element ? target.closest(selector) : null;
+/** Whether a note's folder is in a set of folder ids. Notes without a folder are in none. */
+const inFolders = (family: Set<string>, folderId: string | null) =>
+  folderId !== null && family.has(folderId);
+
+type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: LucideIcon;
+  label: string;
+  keys?: string;
+};
+
+function IconButton({ icon: Icon, label, keys, children, ...props }: IconButtonProps) {
   return (
     <button
       type="button"
@@ -116,14 +157,23 @@ function IconButton({ icon: Icon, label, keys, children, ...props }) {
   );
 }
 
-function Modal({ title, children, onClose, wide = false }) {
-  const ref = useRef(null);
+interface ModalProps {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+}
+
+function Modal({ title, children, onClose, wide = false }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const previous = document.activeElement;
+    // Focus can only be on an HTML element here, so it can be given back on close.
+    const previous = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
+    if (!dialog) return;
     dialog.showModal();
     // showModal focuses the close button, so move on to the text field if there is one.
-    const field = dialog.querySelector(".text-input");
+    const field = dialog.querySelector<HTMLInputElement>(".text-input");
     field?.focus();
     field?.select();
     return () => {
@@ -161,58 +211,87 @@ function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
+/** The dialog that is open, and what it is about. */
+type Dialog =
+  | { type: "folder"; folder?: FolderData; parent?: string; moveNote?: string }
+  | { type: "deleteFolder"; folder: FolderData }
+  | { type: "deleteNote"; note: Note }
+  | { type: "import"; imported: Backup; fileName: string }
+  | { type: "link"; current: string; apply: (input: string) => void }
+  | { type: "settings" }
+  | { type: "shortcuts" };
+
+/** A menu that is open: everything Menu takes except onClose, which App adds. */
+type OpenMenu = Omit<MenuProps, "onClose">;
+
+/** What is being dragged. */
+type DragItem = { folder: FolderData; note?: undefined } | { note: Note; folder?: undefined };
+
+type SaveState = "saved" | "pending" | "saving" | "error";
+
 export default function App() {
-  const [data, setData] = useState(null);
-  const dataRef = useRef(null);
+  const [data, setData] = useState<Snapshot | null>(null);
+  const dataRef = useRef<Snapshot | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [view, setView] = useState("all");
-  const [selectedId, setSelectedId] = useState(null);
+  const [view, setView] = useState<View>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("updated");
-  const [saveState, setSaveState] = useState("saved");
+  const [sort, setSort] = useState<SortOrder>("updated");
+  const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState("");
-  const [toast, setToast] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  const [toast, setToast] = useState<{ message: string; kind: ToastKind; id: number } | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
   const [folderName, setFolderName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState(null);
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [mobileEditor, setMobileEditor] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [narrowNav, setNarrowNav] = useState(() => matchMedia("(max-width: 980px)").matches);
-  const sidebarRef = useRef(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      return new Set(JSON.parse(localStorage.getItem("noot-next.collapsed")) || []);
+      const stored: unknown = JSON.parse(localStorage.getItem("noot-next.collapsed") ?? "null");
+      return new Set(Array.isArray(stored) ? stored.map(String) : []);
     } catch {
-      return new Set();
+      return new Set<string>();
     }
   });
   // What is being dragged ({ folder } or { note }) and the folder it is held over.
-  const dragging = useRef(null);
-  const [dropTarget, setDropTarget] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem("noot-next.theme") || "light");
+  const dragging = useRef<DragItem | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  // Only "light" and "dark" are ever stored, by the settings dialog.
+  const [theme, setTheme] = useState<Theme>(
+    () => (localStorage.getItem("noot-next.theme") as Theme | null) || "light",
+  );
   const [fontSize, setFontSize] = useState(() =>
     Math.min(20, Math.max(14, Number(localStorage.getItem("noot-next.fontSize")) || 16)),
   );
-  const searchRef = useRef(null);
-  const editorHandle = useRef(null);
-  const titleRef = useRef(null);
-  const fileRef = useRef(null);
-  const pending = useRef(new Map());
-  const saving = useRef(null);
-  const timer = useRef(null);
-  const actionsRef = useRef({});
-  const place = useRef({});
-  const scrollRef = useRef(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const editorHandle = useRef<EditorHandle>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pending = useRef(new Map<string, Note>());
+  const saving = useRef<Promise<void> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const actionsRef = useRef<{
+    createNote: () => void;
+    openSearch: () => void;
+    flush: () => Promise<void>;
+  } | null>(null);
+  // Set by load before anything reads it.
+  const place = useRef<Place>({ view: "all", note: null, editor: false, scroll: 0 });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Every action below runs after the data is loaded, so it is never null there.
+  const snapshot = () => dataRef.current as Snapshot;
 
-  const replaceData = useCallback((next) => {
+  const replaceData = useCallback((next: Snapshot) => {
     dataRef.current = next;
     setData(next);
   }, []);
   // notify("Klart.") or notify("Det gick fel.", "error")
-  const notify = useCallback(
+  const notify = useCallback<Notify>(
     (message, kind = "success") => setToast({ message, kind, id: Date.now() }),
     [],
   );
@@ -239,13 +318,14 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!sidebarOpen) return;
-    const previous = document.activeElement;
+    const previous = document.activeElement as HTMLElement | null;
     const buttons = () =>
-      Array.from(sidebarRef.current.querySelectorAll("button,a[href]")).filter(
-        (el) => !el.disabled,
+      // Links have no disabled property, so they always count.
+      Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>("button,a[href]") ?? []).filter(
+        (el) => !(el as HTMLButtonElement).disabled,
       );
     buttons()[0]?.focus();
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
@@ -257,11 +337,11 @@ export default function App() {
           last = elements.at(-1);
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last?.focus();
         }
         if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first?.focus();
         }
       }
     };
@@ -297,7 +377,8 @@ export default function App() {
     saving.current = (async () => {
       try {
         while (pending.current.size) {
-          const [id, note] = pending.current.entries().next().value;
+          // The loop only runs while the map has entries.
+          const [id, note] = pending.current.entries().next().value as [string, Note];
           await ipc.saveNote(note);
           if (pending.current.get(id) === note) pending.current.delete(id);
         }
@@ -317,7 +398,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("noot-next.collapsed", JSON.stringify([...collapsed]));
   }, [collapsed]);
-  const setFolderOpen = (id, open) =>
+  const setFolderOpen = (id: string, open: boolean) =>
     setCollapsed((current) => {
       const next = new Set(current);
       if (open) next.delete(id);
@@ -327,9 +408,9 @@ export default function App() {
 
   // Files dropped outside the editor would otherwise open in place of the app.
   useEffect(() => {
-    const guard = (e) => {
+    const guard = (e: DragEvent) => {
       if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
-      if (e.target.closest?.('[contenteditable="true"]')) return;
+      if (closestTo(e.target, '[contenteditable="true"]')) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "none";
     };
@@ -342,7 +423,7 @@ export default function App() {
   }, []);
 
   const queueNote = useCallback(
-    (note) => {
+    (note: Note) => {
       pending.current.set(note.id, note);
       setSaveState("pending");
       clearTimeout(timer.current);
@@ -354,10 +435,10 @@ export default function App() {
   );
 
   const updateNote = useCallback(
-    (id, changes) => {
+    (id: string, changes: Partial<Note>) => {
       const current = dataRef.current;
       const old = current?.notes.find((n) => n.id === id);
-      if (!old) return;
+      if (!current || !old) return;
       const note = { ...old, ...changes, updated_at: Date.now() };
       replaceData({
         ...current,
@@ -369,7 +450,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    const beforeUnload = (e) => {
+    const beforeUnload = (e: BeforeUnloadEvent) => {
       if (pending.current.size) {
         e.preventDefault();
         e.returnValue = "";
@@ -380,7 +461,7 @@ export default function App() {
     };
     window.addEventListener("beforeunload", beforeUnload);
     window.addEventListener("blur", onBlur);
-    let dispose,
+    let dispose: (() => void) | undefined,
       cancelled = false;
     if (ipc.native)
       import("@tauri-apps/api/window")
@@ -407,7 +488,7 @@ export default function App() {
     };
   }, [flush, notify]);
 
-  const run = async (action) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
     try {
       await action();
@@ -419,12 +500,14 @@ export default function App() {
   };
 
   const createNote = useCallback(
-    (target) => {
-      if (!dataRef.current) return;
+    // Buttons call it with their click event, which counts as no target.
+    (target?: View | ReactMouseEvent) => {
+      const current = dataRef.current;
+      if (!current) return;
       const now = Date.now();
       const place = typeof target === "string" ? target : view;
-      const folderId = dataRef.current.folders.some((f) => f.id === place) ? place : null;
-      const note = {
+      const folderId = current.folders.some((f) => f.id === place) ? place : null;
+      const note: Note = {
         id: newId(),
         title: "",
         body: "",
@@ -435,8 +518,8 @@ export default function App() {
         updated_at: now,
       };
       replaceData({
-        ...dataRef.current,
-        notes: [note, ...dataRef.current.notes],
+        ...current,
+        notes: [note, ...current.notes],
       });
       queueNote(note);
       setSelectedId(note.id);
@@ -458,19 +541,21 @@ export default function App() {
   };
   actionsRef.current = { createNote, openSearch, flush };
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
+      const actions = actionsRef.current;
+      if (!actions) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key.toLowerCase() === "n") {
         e.preventDefault();
-        actionsRef.current.createNote();
+        actions.createNote();
       }
       if (e.key.toLowerCase() === "k") {
         e.preventDefault();
-        actionsRef.current.openSearch();
+        actions.openSearch();
       }
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        actionsRef.current.flush().catch(() => {});
+        actions.flush().catch(() => {});
       }
     };
     window.addEventListener("keydown", onKey);
@@ -495,8 +580,8 @@ export default function App() {
         if (view === "trash" ? !n.trashed : n.trashed) return false;
         if (view === "favorites" && !n.favorite) return false;
         if (view === "unfiled" && n.folder_id) return false;
-        if (!labels[view] && !viewFolders.has(n.folder_id)) return false;
-        return !term || searchIndex.get(n.id).includes(term);
+        if (!labels[view] && !inFolders(viewFolders, n.folder_id)) return false;
+        return !term || !!searchIndex.get(n.id)?.includes(term);
       })
       .sort((a, b) =>
         sort === "title"
@@ -510,7 +595,7 @@ export default function App() {
   const noteFolderPath = selected ? folderPath(folders, selected.folder_id) : [];
   const noteFolder = noteFolderPath.at(-1);
   const liveNotes = notes.filter((n) => !n.trashed);
-  const chooseView = (id) => {
+  const chooseView = (id: View) => {
     setView(id);
     setQuery("");
     setMobileEditor(false);
@@ -518,22 +603,22 @@ export default function App() {
     setFocusMode(false);
     if (id === "recent") setSort("updated");
   };
-  const chooseNote = (note) => {
+  const chooseNote = (note: Note) => {
     setSelectedId(note.id);
     setMobileEditor(true);
   };
 
-  const saveFolder = async (e) => {
+  const saveFolder = async (e: FormEvent) => {
     e.preventDefault();
-    if (!folderName.trim() || busy) return;
+    if (dialog?.type !== "folder" || !folderName.trim() || busy) return;
     await run(async () => {
-      const folder = {
+      const folder: FolderData = {
         id: dialog.folder?.id || newId(),
         name: folderName.trim(),
         parent_id: (dialog.folder ? dialog.folder.parent_id : dialog.parent) ?? null,
       };
       await ipc.saveFolder(folder);
-      const current = dataRef.current;
+      const current = snapshot();
       replaceData({
         ...current,
         folders: current.folders.some((f) => f.id === folder.id)
@@ -548,8 +633,8 @@ export default function App() {
     });
   };
 
-  const moveFolder = (id, parentId) => {
-    const current = dataRef.current;
+  const moveFolder = (id: string, parentId: string | null) => {
+    const current = snapshot();
     const old = current.folders.find((f) => f.id === id);
     if (!old || (old.parent_id ?? null) === parentId) return;
     if (parentId && folderFamily(current.folders, id).has(parentId)) return;
@@ -557,20 +642,20 @@ export default function App() {
       const folder = { ...old, parent_id: parentId };
       await ipc.saveFolder(folder);
       replaceData({
-        ...dataRef.current,
-        folders: dataRef.current.folders.map((f) => (f.id === id ? folder : f)),
+        ...snapshot(),
+        folders: snapshot().folders.map((f) => (f.id === id ? folder : f)),
       });
       if (parentId) setFolderOpen(parentId, true);
-      const target = dataRef.current.folders.find((f) => f.id === parentId);
+      const target = snapshot().folders.find((f) => f.id === parentId);
       notify(target ? `Flyttad till ”${target.name}”.` : "Flyttad till översta nivån.");
     });
   };
 
   // Drag and drop: folders and notes can be dropped on a folder, folders also on the
   // heading (top level) and notes on "Utan mapp". The target is null for both of those.
-  const dragSource = (item) => ({
+  const dragSource = (item: DragItem) => ({
     draggable: true,
-    onDragStart: (e) => {
+    onDragStart: (e: ReactDragEvent) => {
       dragging.current = item;
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("application/x-noot", "");
@@ -580,29 +665,30 @@ export default function App() {
       setDropTarget(null);
     },
   });
-  const dropZone = (key, targetId, accepts) => {
+  const dropZone = (key: string, targetId: string | null, accepts: "folder" | "note" | "any") => {
     const allowed = () => {
       const item = dragging.current;
-      if (!item?.[accepts] && accepts !== "any") return false;
+      if (accepts !== "any" && !item?.[accepts]) return false;
       return !item?.folder || !targetId || !folderFamily(folders, item.folder.id).has(targetId);
     };
     return {
-      onDragOver: (e) => {
+      onDragOver: (e: ReactDragEvent) => {
         if (!dragging.current || !allowed()) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
         setDropTarget(key);
       },
-      onDragLeave: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget))
+      onDragLeave: (e: ReactDragEvent) => {
+        // The element left for is a node, or null when leaving the window.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           setDropTarget((current) => (current === key ? null : current));
       },
-      onDrop: (e) => {
+      onDrop: (e: ReactDragEvent) => {
         const item = dragging.current;
         if (!item || !allowed()) return;
         e.preventDefault();
         setDropTarget(null);
-        if (item.folder) moveFolder(item.folder.id, targetId);
+        if (item.folder !== undefined) moveFolder(item.folder.id, targetId);
         else if (item.note.folder_id !== targetId)
           updateNote(item.note.id, { folder_id: targetId });
       },
@@ -617,12 +703,12 @@ export default function App() {
         if (path) notify("Säkerhetskopian är sparad.");
       } else
         download(
-          JSON.stringify(dataRef.current, null, 2),
+          JSON.stringify(snapshot(), null, 2),
           `noot-${new Date().toISOString().slice(0, 10)}.json`,
           "application/json",
         );
     });
-  const download = (text, name, mime) => {
+  const download = (text: string, name: string, mime: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: mime }));
     const a = document.createElement("a");
     a.href = url;
@@ -630,7 +716,7 @@ export default function App() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  const importFile = (e) => {
+  const importFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -643,20 +729,20 @@ export default function App() {
   const confirmAction = () =>
     run(async () => {
       await flush();
-      if (dialog.type === "deleteFolder") {
+      if (dialog?.type === "deleteFolder") {
         await ipc.deleteFolder(dialog.folder.id);
-        const path = folderPath(dataRef.current.folders, dialog.folder.id);
-        replaceData(withoutFolder(dataRef.current, dialog.folder.id));
+        const path = folderPath(snapshot().folders, dialog.folder.id);
+        replaceData(withoutFolder(snapshot(), dialog.folder.id));
         if (view === dialog.folder.id) chooseView(path.at(-2)?.id || "all");
         notify("Mappen togs bort. Anteckningarna finns kvar.");
-      } else if (dialog.type === "deleteNote") {
+      } else if (dialog?.type === "deleteNote") {
         await ipc.deleteNote(dialog.note.id);
         replaceData({
-          ...dataRef.current,
-          notes: dataRef.current.notes.filter((n) => n.id !== dialog.note.id),
+          ...snapshot(),
+          notes: snapshot().notes.filter((n) => n.id !== dialog.note.id),
         });
         notify("Anteckningen har raderats permanent.");
-      } else if (dialog.type === "import") {
+      } else if (dialog?.type === "import") {
         await ipc.importBackup(dialog.imported);
         const result = await ipc.getSnapshot();
         replaceData(result);
@@ -667,33 +753,36 @@ export default function App() {
       setDialog(null);
     });
 
-  const openMenu = useCallback((config) => setMenu(config), []);
+  const openMenu = useCallback((config: OpenMenu) => setMenu(config), []);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const openFrom = (e, config) => {
+  const openFrom = (e: ReactMouseEvent, config: { items: MenuItem[]; label?: string }) => {
     e.preventDefault();
     e.stopPropagation();
     openMenu({ x: e.clientX, y: e.clientY, ...config });
   };
   // Clicking the same button again closes the menu.
-  const openBelow = (e, config) =>
+  const openBelow = (
+    e: ReactMouseEvent<HTMLElement>,
+    config: { items: MenuItem[]; label?: string; align?: "start" | "end" },
+  ) =>
     menu?.label === config.label
       ? closeMenu()
       : openMenu({ anchor: e.currentTarget.getBoundingClientRect(), ...config });
   const openLink = useCallback(
-    (href) => {
+    (href: string) => {
       if (!safeHref(href)) return;
       if (ipc.native) ipc.openLink(href).catch((error) => notify(String(error), "error"));
       else window.open(href, "_blank", "noopener,noreferrer");
     },
     [notify],
   );
-  const requestLink = useCallback((current, apply) => {
+  const requestLink = useCallback((current: string, apply: (input: string) => void) => {
     setLinkUrl(current);
     setDialog({ type: "link", current, apply });
   }, []);
 
-  const duplicateNote = (note) => {
-    const copy = {
+  const duplicateNote = (note: Note) => {
+    const copy: Note = {
       ...note,
       id: newId(),
       title: `${note.title || "Namnlös anteckning"} (kopia)`,
@@ -701,12 +790,12 @@ export default function App() {
       created_at: Date.now(),
       updated_at: Date.now(),
     };
-    replaceData({ ...dataRef.current, notes: [copy, ...dataRef.current.notes] });
+    replaceData({ ...snapshot(), notes: [copy, ...snapshot().notes] });
     queueNote(copy);
     setSelectedId(copy.id);
     if (view === "trash") setView("all");
   };
-  const exportNote = (note) =>
+  const exportNote = (note: Note) =>
     run(async () => {
       await flush();
       if (ipc.native) {
@@ -719,15 +808,15 @@ export default function App() {
           "text/markdown",
         );
     });
-  const trashNote = (note) => {
+  const trashNote = (note: Note) => {
     updateNote(note.id, { trashed: true });
     notify("Flyttad till papperskorgen. Du kan återställa den där.");
   };
-  const restoreNote = (note) => {
+  const restoreNote = (note: Note) => {
     updateNote(note.id, { trashed: false });
     notify("Anteckningen har återställts.");
   };
-  const folderChoices = (note) => [
+  const folderChoices = (note: Note): MenuItem[] => [
     {
       label: "Utan mapp",
       checked: !note.folder_id,
@@ -749,7 +838,7 @@ export default function App() {
       },
     },
   ];
-  const noteItems = (note) =>
+  const noteItems = (note: Note): MenuItem[] =>
     note.trashed
       ? [
           { label: "Öppna", icon: FileText, onSelect: () => chooseNote(note) },
@@ -793,7 +882,7 @@ export default function App() {
           },
         ];
   // Where a folder can go: anywhere except into itself or its own subfolders.
-  const parentChoices = (folder) => {
+  const parentChoices = (folder: FolderData): MenuItem[] => {
     const all = dataRef.current?.folders || [];
     const family = folderFamily(all, folder.id);
     const parentId = folderPath(all, folder.id).at(-2)?.id ?? null;
@@ -813,7 +902,7 @@ export default function App() {
         })),
     ];
   };
-  const folderItems = (folder) => [
+  const folderItems = (folder: FolderData): MenuItem[] => [
     { label: "Ny anteckning här", icon: FilePlus, onSelect: () => createNote(folder.id) },
     {
       label: "Ny undermapp…",
@@ -840,7 +929,7 @@ export default function App() {
       onSelect: () => setDialog({ type: "deleteFolder", folder }),
     },
   ];
-  const viewItems = (id) => [
+  const viewItems = (id: View): MenuItem[] => [
     { label: "Öppna", icon: FileText, onSelect: () => chooseView(id) },
     { label: "Ny anteckning", icon: FilePlus, onSelect: () => createNote(id) },
   ];
@@ -848,11 +937,13 @@ export default function App() {
   // Right-click everywhere: custom menus where they exist, otherwise cut/copy/paste
   // in text fields. The webview's own menu is only available during development.
   useEffect(() => {
-    const onContext = (e) => {
+    const onContext = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
-      const field = e.target.closest?.(
+      // The selector only matches text fields.
+      const field = closestTo(
+        e.target,
         'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="url"]',
-      );
+      ) as HTMLInputElement | HTMLTextAreaElement | null;
       if (field) {
         e.preventDefault();
         setMenu({
@@ -863,7 +954,7 @@ export default function App() {
         });
         return;
       }
-      const text = getSelection().toString();
+      const text = getSelection()?.toString();
       if (text) {
         e.preventDefault();
         setMenu({
@@ -914,7 +1005,7 @@ export default function App() {
     };
     writePlace(place.current);
   }, [loaded, view, shownId, mobileEditor]);
-  const rememberScroll = (e) => {
+  const rememberScroll = (e: UIEvent<HTMLDivElement>) => {
     place.current.scroll = Math.round(e.currentTarget.scrollTop);
     writePlace(place.current);
   };
@@ -924,8 +1015,9 @@ export default function App() {
     if (!loaded) return;
     document.querySelector(".note-preview.selected")?.scrollIntoView({ block: "nearest" });
     const box = scrollRef.current;
+    const content = box?.firstElementChild;
     const target = place.current.scroll;
-    if (!box || !target) return;
+    if (!box || !content || !target) return;
     const events = ["wheel", "pointerdown", "keydown"];
     const stop = () => {
       observer.disconnect();
@@ -938,7 +1030,7 @@ export default function App() {
     });
     const timeout = setTimeout(stop, 3000);
     events.forEach((name) => window.addEventListener(name, stop));
-    observer.observe(box.firstElementChild);
+    observer.observe(content);
     return stop;
   }, [loaded]);
 
@@ -963,7 +1055,8 @@ export default function App() {
   return (
     <div
       className={`app ${focusMode ? "focus-mode" : ""} ${mobileEditor ? "show-editor" : ""}`}
-      style={{ "--editor-font-size": `${fontSize}px` }}
+      // React's style type has no CSS variables, so they are passed as CSSProperties.
+      style={{ "--editor-font-size": `${fontSize}px` } as CSSProperties}
     >
       {sidebarOpen && (
         <button
@@ -997,11 +1090,13 @@ export default function App() {
           <kbd>Ctrl N</kbd>
         </button>
         <nav className="main-nav" aria-label="Anteckningsvyer">
-          {[
-            [FileText, "all", liveNotes.length],
-            [Star, "favorites", liveNotes.filter((n) => n.favorite).length],
-            [Clock3, "recent", null],
-          ].map(([Icon, id, count]) => (
+          {(
+            [
+              [FileText, "all", liveNotes.length],
+              [Star, "favorites", liveNotes.filter((n) => n.favorite).length],
+              [Clock3, "recent", null],
+            ] satisfies [LucideIcon, BuiltInView, number | null][]
+          ).map(([Icon, id, count]) => (
             <button
               key={id}
               className={`nav-item ${view === id ? "active" : ""}`}
@@ -1038,7 +1133,7 @@ export default function App() {
                 <div
                   key={folder.id}
                   className="folder-row"
-                  style={{ "--depth": Math.min(depth, 6) }}
+                  style={{ "--depth": Math.min(depth, 6) } as CSSProperties}
                 >
                   {hasChildren && (
                     <button
@@ -1075,7 +1170,7 @@ export default function App() {
                     )}
                     <span>{folder.name}</span>
                     <span className="folder-count">
-                      {liveNotes.filter((n) => family.has(n.folder_id)).length}
+                      {liveNotes.filter((n) => inFolders(family, n.folder_id)).length}
                     </span>
                   </button>
                 </div>
@@ -1180,11 +1275,13 @@ export default function App() {
               openBelow(e, {
                 align: "end",
                 label: "Sortera",
-                items: [
-                  ["updated", "Senast ändrad"],
-                  ["created", "Senast skapad"],
-                  ["title", "Titel A–Ö"],
-                ].map(([value, label]) => ({
+                items: (
+                  [
+                    ["updated", "Senast ändrad"],
+                    ["created", "Senast skapad"],
+                    ["title", "Titel A–Ö"],
+                  ] satisfies [SortOrder, string][]
+                ).map(([value, label]) => ({
                   label,
                   checked: sort === value,
                   onSelect: () => setSort(value),
@@ -1344,7 +1441,9 @@ export default function App() {
                   onClick={(e) =>
                     openBelow(e, {
                       align: "end",
-                      items: noteItems(selected).filter((i) => i.label !== "Öppna"),
+                      items: noteItems(selected).filter(
+                        (i) => !("label" in i) || i.label !== "Öppna",
+                      ),
                       label: "Anteckningsalternativ",
                     })
                   }
@@ -1398,7 +1497,8 @@ export default function App() {
                   onKeyDown={(e) => {
                     if (
                       e.key === "Enter" ||
-                      (e.key === "ArrowDown" && e.target.selectionStart === e.target.value.length)
+                      (e.key === "ArrowDown" &&
+                        e.currentTarget.selectionStart === e.currentTarget.value.length)
                     ) {
                       e.preventDefault();
                       editorHandle.current?.focus();
@@ -1519,7 +1619,9 @@ export default function App() {
                 <button
                   type="button"
                   className="text-button danger-text"
-                  onClick={() => setDialog({ type: "deleteFolder", folder: dialog.folder })}
+                  onClick={() =>
+                    dialog.folder && setDialog({ type: "deleteFolder", folder: dialog.folder })
+                  }
                 >
                   Ta bort mapp
                 </button>
@@ -1539,7 +1641,9 @@ export default function App() {
           </form>
         </Modal>
       )}
-      {["deleteFolder", "deleteNote", "import"].includes(dialog?.type) && (
+      {(dialog?.type === "deleteFolder" ||
+        dialog?.type === "deleteNote" ||
+        dialog?.type === "import") && (
         <Modal
           title={
             dialog.type === "deleteFolder"
@@ -1552,7 +1656,7 @@ export default function App() {
         >
           <p className="modal-description">
             {dialog.type === "deleteFolder"
-              ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2).name}”` : "upp till översta nivån"}.`
+              ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2)?.name}”` : "upp till översta nivån"}.`
               : dialog.type === "deleteNote"
                 ? `”${dialog.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
                 : `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
@@ -1610,7 +1714,7 @@ export default function App() {
                 type="range"
                 min="14"
                 max="20"
-                style={{ "--fill": `${((fontSize - 14) / 6) * 100}%` }}
+                style={{ "--fill": `${((fontSize - 14) / 6) * 100}%` } as CSSProperties}
                 value={fontSize}
                 onChange={(e) => setFontSize(Number(e.target.value))}
               />
