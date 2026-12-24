@@ -1,0 +1,204 @@
+//! Cleaners find files that can go. They never change anything themselves: what they find is
+//! checked by `protect` and moved by `quarantine`, so a bug in a cleaner can at worst find too much.
+
+use std::path::PathBuf;
+
+/// How safe it is to remove what a cleaner finds. Only `Safe` categories are part of Quick Clean.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Safety {
+    Safe,
+    CheckFirst,
+    YouDecide,
+}
+
+/// The folders on this computer that cleaners look in. Tests point them at temporary folders.
+#[derive(Debug, Clone, Default)]
+pub struct ScanContext {
+    pub temp: Option<PathBuf>,
+    pub windows: Option<PathBuf>,
+    pub user_profile: Option<PathBuf>,
+    pub app_data: Option<PathBuf>,
+    pub local_app_data: Option<PathBuf>,
+    pub program_data: Option<PathBuf>,
+}
+
+impl ScanContext {
+    /// The folders of this computer, read from the environment.
+    pub fn for_this_computer() -> ScanContext {
+        let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
+        ScanContext {
+            temp: var("TEMP"),
+            windows: var("SystemRoot"),
+            user_profile: var("USERPROFILE"),
+            app_data: var("APPDATA"),
+            local_app_data: var("LOCALAPPDATA"),
+            program_data: var("ProgramData"),
+        }
+    }
+}
+
+/// A file or folder a cleaner found.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Finding {
+    pub path: PathBuf,
+    /// The folder the cleaner scanned to find it. The path must be inside it to be cleaned.
+    pub scan_root: PathBuf,
+    pub bytes: u64,
+}
+
+pub trait Cleaner: Send + Sync {
+    fn id(&self) -> &'static str;
+    fn safety(&self) -> Safety;
+    /// Whether what it finds is removed straight away by default, because it rebuilds itself.
+    fn skips_quarantine_by_default(&self) -> bool;
+    fn needs_admin(&self) -> bool;
+    /// Finds what can go. Never changes anything.
+    fn scan(&self, ctx: &ScanContext) -> std::io::Result<Vec<Finding>>;
+}
+
+/// Every cleaner Ploof has.
+pub struct Registry {
+    cleaners: Vec<Box<dyn Cleaner>>,
+}
+
+impl Registry {
+    pub fn new(cleaners: Vec<Box<dyn Cleaner>>) -> Registry {
+        Registry { cleaners }
+    }
+
+    pub fn all(&self) -> impl Iterator<Item = &dyn Cleaner> {
+        self.cleaners.iter().map(|c| c.as_ref())
+    }
+
+    pub fn get(&self, id: &str) -> Option<&dyn Cleaner> {
+        self.all().find(|c| c.id() == id)
+    }
+
+    /// The cleaners Quick Clean runs: the safe ones that need no administrator rights.
+    pub fn quick_clean(&self) -> impl Iterator<Item = &dyn Cleaner> {
+        self.all()
+            .filter(|c| c.safety() == Safety::Safe && !c.needs_admin())
+    }
+}
+
+/// Ploof's cleaners. The first ones are added in the next step.
+pub fn registry() -> Registry {
+    Registry::new(Vec::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protect::{Protector, Rules};
+    use crate::quarantine::{self, Request};
+    use std::fs;
+
+    /// Finds everything directly in the temp folder.
+    struct FakeTemp;
+
+    impl Cleaner for FakeTemp {
+        fn id(&self) -> &'static str {
+            "fake-temp"
+        }
+        fn safety(&self) -> Safety {
+            Safety::Safe
+        }
+        fn skips_quarantine_by_default(&self) -> bool {
+            false
+        }
+        fn needs_admin(&self) -> bool {
+            false
+        }
+        fn scan(&self, ctx: &ScanContext) -> std::io::Result<Vec<Finding>> {
+            let Some(root) = &ctx.temp else {
+                return Ok(Vec::new());
+            };
+            fs::read_dir(root)?
+                .map(|entry| {
+                    let path = entry?.path();
+                    let bytes = quarantine::size_of(&path);
+                    Ok(Finding {
+                        path,
+                        scan_root: root.clone(),
+                        bytes,
+                    })
+                })
+                .collect()
+        }
+    }
+
+    struct Risky(Safety, bool);
+
+    impl Cleaner for Risky {
+        fn id(&self) -> &'static str {
+            "risky"
+        }
+        fn safety(&self) -> Safety {
+            self.0
+        }
+        fn skips_quarantine_by_default(&self) -> bool {
+            false
+        }
+        fn needs_admin(&self) -> bool {
+            self.1
+        }
+        fn scan(&self, _: &ScanContext) -> std::io::Result<Vec<Finding>> {
+            Ok(Vec::new())
+        }
+    }
+
+    #[test]
+    fn finds_cleaners_by_id_and_picks_the_safe_ones_for_quick_clean() {
+        let registry = Registry::new(vec![
+            Box::new(FakeTemp),
+            Box::new(Risky(Safety::CheckFirst, false)),
+        ]);
+        assert_eq!(registry.get("fake-temp").map(|c| c.id()), Some("fake-temp"));
+        assert!(registry.get("nope").is_none());
+        let quick: Vec<_> = registry.quick_clean().map(|c| c.id()).collect();
+        assert_eq!(quick, ["fake-temp"]);
+        let admin = Registry::new(vec![Box::new(Risky(Safety::Safe, true))]);
+        assert_eq!(admin.quick_clean().count(), 0);
+    }
+
+    #[test]
+    fn a_scan_changes_nothing_and_its_findings_can_be_cleaned() {
+        let dir = tempfile::tempdir().unwrap();
+        let temp = dir.path().join("temp");
+        fs::create_dir_all(temp.join("folder")).unwrap();
+        fs::write(temp.join("a.tmp"), "aaa").unwrap();
+        fs::write(temp.join("folder/b.tmp"), "b").unwrap();
+        let ctx = ScanContext {
+            temp: Some(temp.clone()),
+            ..ScanContext::default()
+        };
+
+        let mut findings = FakeTemp.scan(&ctx).unwrap();
+        findings.sort_by(|a, b| a.path.cmp(&b.path));
+        assert_eq!(findings.iter().map(|f| f.bytes).collect::<Vec<_>>(), [3, 1]);
+        assert!(temp.join("a.tmp").exists() && temp.join("folder/b.tmp").exists());
+
+        let conn = crate::db::in_memory();
+        let q = dir.path().join("q");
+        let outcome = quarantine::clean(
+            &conn,
+            &Protector::new(&Rules::default()),
+            &move |_| q.clone(),
+            &Request {
+                category: FakeTemp.id(),
+                items: &findings,
+                skip_quarantine: false,
+            },
+        )
+        .unwrap();
+        assert_eq!((outcome.done, outcome.bytes), (2, 4));
+        assert_eq!(fs::read_dir(&temp).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn the_registry_starts_empty() {
+        assert_eq!(registry().all().count(), 0);
+    }
+}

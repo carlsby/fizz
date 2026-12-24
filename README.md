@@ -34,6 +34,8 @@ Frees up disk space: temp files, caches, developer leftovers, unused programs an
 
 Ploof is being built.
 
+**[Read more about Ploof →](apps/ploof/README.md)**
+
 ## The hub
 
 The hub installs, updates and removes the apps, keeps shared settings such as language and theme in one place, and searches every app with `Ctrl+K`. Uninstalling it leaves your apps and their data alone. The hub is being built.
