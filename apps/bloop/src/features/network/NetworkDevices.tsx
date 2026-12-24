@@ -62,7 +62,9 @@ function details(d: LanDevice, shown: string | null) {
   const maker = d.manufacturer ?? d.vendor;
   const parts = [
     d.model,
-    maker && !d.model?.toLowerCase().includes(maker.toLowerCase().split(" ")[0]) ? maker : null,
+    maker && !d.model?.toLowerCase().includes(maker.toLowerCase().split(" ")[0] ?? "")
+      ? maker
+      : null,
   ];
   if (d.name && d.hostname && d.hostname !== shown) parts.push(d.hostname);
   return [...new Set(parts.filter((p): p is string => !!p && p !== shown))].join(" · ");

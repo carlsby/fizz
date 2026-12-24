@@ -71,7 +71,7 @@ function pairs(text: string): [string, string][] {
     const line = raw.trim();
     if (!line || line.startsWith("%") || line.startsWith("#") || line.startsWith(">>>")) continue;
     const m = /^([A-Za-z][A-Za-z0-9 ._/-]{1,48}?):\s*(.*)$/.exec(line);
-    if (m && m[2]) out.push([m[1].trim().toLowerCase(), m[2].trim()]);
+    if (m?.[1] && m[2]) out.push([m[1].trim().toLowerCase(), m[2].trim()]);
   }
   return out;
 }
@@ -94,12 +94,12 @@ export function parseWhois(responses: string[]): WhoisSummary {
     if (!summary.nameServers.length) {
       const ns = kv
         .filter(([k]) => NS.includes(k))
-        .map(([, v]) => v.split(/\s+/)[0].toLowerCase().replace(/\.$/, ""));
+        .map(([, v]) => (v.split(/\s+/)[0] ?? "").toLowerCase().replace(/\.$/, ""));
       summary.nameServers = [...new Set(ns)];
     }
     if (!summary.status.length) {
       // "clientTransferProhibited https://icann.org/epp#…" → keep just the code.
-      const st = kv.filter(([k]) => STATUS.includes(k)).map(([, v]) => v.split(/\s+/)[0]);
+      const st = kv.filter(([k]) => STATUS.includes(k)).map(([, v]) => v.split(/\s+/)[0] ?? "");
       summary.status = [...new Set(st)];
     }
   }
