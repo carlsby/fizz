@@ -15,6 +15,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fizz/hooks": "*",
     "@fizz/i18n": "*",
     "@fizz/theme": "*",
     "@fontsource-variable/fira-code": "^5.3.1",

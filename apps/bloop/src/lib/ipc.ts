@@ -2,6 +2,7 @@
  * Typed wrappers around the Rust commands in src-tauri. Keep in sync with the
  * `#[tauri::command]` signatures and serde shapes on the Rust side.
  */
+import { history, kv } from "@fizz/hooks";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 export type ExecEnv = { kind: "powershell" } | { kind: "cmd" } | { kind: "wsl"; distro: string };
@@ -207,13 +208,7 @@ export const netApi = {
 };
 
 // ------------------------------------------------------------------ persistence
-export interface HistoryEntry<T = unknown> {
-  id: number;
-  kind: string;
-  title: string;
-  payload: T;
-  createdAt: number;
-}
+export type { HistoryEntry } from "@fizz/hooks";
 export interface Snippet {
   id?: number | null;
   title: string;
@@ -243,16 +238,14 @@ export interface ExportBundle {
 }
 
 export const dbApi = {
-  kvGet: (key: string) => call<string | null>("kv_get", { key }),
-  kvSet: (key: string, value: string) => call<void>("kv_set", { key, value }),
-  kvRemove: (key: string) => call<void>("kv_remove", { key }),
-  historyAdd: (kind: string, title: string, payload: unknown, keep?: number) =>
-    call<number>("history_add", { kind, title, payload, keep }),
-  historyList: <T = unknown>(kind?: string, limit?: number) =>
-    call<HistoryEntry<T>[]>("history_list", { kind, limit }),
-  historyDelete: (id: number) => call<void>("history_delete", { id }),
-  historyClear: (kind?: string) => call<number>("history_clear", { kind }),
-  historyStats: () => call<[string, number][]>("history_stats"),
+  kvGet: kv.get,
+  kvSet: kv.set,
+  kvRemove: kv.remove,
+  historyAdd: history.add,
+  historyList: history.list,
+  historyDelete: history.delete,
+  historyClear: history.clear,
+  historyStats: history.stats,
   snippetsList: () => call<Snippet[]>("snippets_list"),
   snippetsSave: (snippet: Snippet) => call<number>("snippets_save", { snippet }),
   snippetsDelete: (id: number) => call<void>("snippets_delete", { id }),
