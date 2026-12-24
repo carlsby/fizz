@@ -55,19 +55,29 @@ export const ACCENTS = [
   { id: "graphite", name: "Graphite", light: "#3a3a3a", dark: "#d4d4d4" },
 ] as const;
 
+const SEGOE_UI = {
+  name: "Segoe UI (Windows)",
+  css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+};
+const JETBRAINS_MONO = {
+  name: "JetBrains Mono",
+  css: '"JetBrains Mono Variable", Consolas, monospace',
+};
+const CASCADIA_CODE = {
+  name: "Cascadia Code",
+  css: '"Cascadia Code", "Cascadia Mono", Consolas, monospace',
+};
+
 export const UI_FONTS = [
-  {
-    name: "Segoe UI (Windows)",
-    css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
-  },
+  SEGOE_UI,
   { name: "Inter", css: '"Inter Variable", system-ui, sans-serif' },
 ];
 
 export const MONO_FONTS = [
-  { name: "JetBrains Mono", css: '"JetBrains Mono Variable", Consolas, monospace' },
+  JETBRAINS_MONO,
   { name: "Fira Code", css: '"Fira Code Variable", Consolas, monospace' },
   { name: "IBM Plex Mono", css: '"IBM Plex Mono", Consolas, monospace' },
-  { name: "Cascadia Code", css: '"Cascadia Code", "Cascadia Mono", Consolas, monospace' },
+  CASCADIA_CODE,
   { name: "Consolas", css: "Consolas, monospace" },
 ];
 
@@ -108,15 +118,15 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "teal",
-  uiFont: UI_FONTS[0].css,
+  uiFont: SEGOE_UI.css,
   uiScale: 1,
   language: "system",
-  editorFont: MONO_FONTS[0].css,
+  editorFont: JETBRAINS_MONO.css,
   editorFontSize: 13,
   editorWordWrap: false,
   editorMinimap: false,
   editorLigatures: true,
-  terminalFont: MONO_FONTS[3].css,
+  terminalFont: CASCADIA_CODE.css,
   terminalFontSize: 13,
   terminalCursorBlink: true,
   defaultTerminal: "",
@@ -157,7 +167,7 @@ export const useSettings = create<SettingsStore>()(
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<Settings>;
         if (version < 2 && p.uiFont && !UI_FONTS.some((f) => f.css === p.uiFont))
-          p.uiFont = UI_FONTS[0].css;
+          p.uiFont = SEGOE_UI.css;
         if (version < 3 && p.shortcuts?.newTerminal === "Ctrl+Shift+`")
           p.shortcuts = { ...p.shortcuts, newTerminal: "Ctrl+Ö" };
         return p as Settings;
