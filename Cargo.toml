@@ -1,8 +1,6 @@
 [workspace]
 resolver = "3"
-# "apps/*/src-tauri" is added in phase 2, when the first app moves in: Cargo
-# refuses a member glob that matches nothing.
-members = ["crates/*"]
+members = ["apps/*/src-tauri", "crates/*"]
 
 [workspace.package]
 edition = "2024"
