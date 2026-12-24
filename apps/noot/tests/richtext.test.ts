@@ -1,7 +1,11 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { htmlToMarkdown, remarkUnderline } from "../src/richtext.js";
-import { plainText } from "../src/data.js";
+import { htmlToMarkdown, remarkUnderline } from "../src/richtext";
+import { plainText } from "../src/data";
+import { first } from "./helpers";
+
+/** The Markdown tree remarkUnderline works on. */
+type MarkdownTree = Parameters<ReturnType<typeof remarkUnderline>>[0];
 
 test("editor HTML becomes clean Markdown", () => {
   assert.equal(
@@ -48,7 +52,7 @@ test("underline is stored as <u> and literal tags stay escaped", () => {
 });
 
 test("remarkUnderline only converts matching <u> pairs", () => {
-  const tree = {
+  const tree: MarkdownTree = {
     type: "root",
     children: [
       {
@@ -65,10 +69,10 @@ test("remarkUnderline only converts matching <u> pairs", () => {
     ],
   };
   remarkUnderline()(tree);
-  const kids = tree.children[0].children;
-  assert.equal(kids[0].type, "underline");
-  assert.equal(kids[0].data.hName, "u");
-  assert.equal(kids[1].type, "html"); // with attributes: ignored like all other HTML
+  const [underline, next] = first(tree.children ?? []).children ?? [];
+  assert.equal(underline?.type, "underline");
+  assert.equal(underline?.data?.hName, "u");
+  assert.equal(next?.type, "html"); // with attributes: ignored like all other HTML
 });
 
 test("empty list items are not saved as literal markers", () => {

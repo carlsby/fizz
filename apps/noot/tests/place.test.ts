@@ -1,15 +1,22 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { readPlace, resolvePlace, writePlace } from "../src/place.js";
+import { readPlace, resolvePlace, writePlace } from "../src/place";
+import type { Folder, Note } from "../src/types";
 
 const views = ["all", "favorites", "trash"];
-const data = {
-  folders: [{ id: "f" }],
-  notes: [
-    { id: "new", trashed: false },
-    { id: "old", trashed: false },
-    { id: "gone", trashed: true },
-  ],
+const note = (id: string, trashed: boolean): Note => ({
+  id,
+  title: "",
+  body: "",
+  folder_id: null,
+  favorite: false,
+  trashed,
+  created_at: 0,
+  updated_at: 0,
+});
+const data: { folders: Folder[]; notes: Note[] } = {
+  folders: [{ id: "f", name: "f", parent_id: null }],
+  notes: [note("new", false), note("old", false), note("gone", true)],
 };
 const start = { view: "all", note: "new", editor: false, scroll: 0 };
 
@@ -30,7 +37,7 @@ test("places that no longer exist fall back to all notes", () => {
 
 test("damaged storage is ignored", () => {
   let value = "{broken";
-  const storage = { getItem: () => value, setItem: (_, v) => (value = v) };
+  const storage = { getItem: () => value, setItem: (_: string, v: string) => (value = v) };
   assert.deepEqual(readPlace(storage), {});
   writePlace({ view: "f" }, storage);
   assert.deepEqual(readPlace(storage), { view: "f" });

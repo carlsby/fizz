@@ -1,8 +1,16 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { plainText, prepareBackup } from "../src/data.js";
+import { plainText, prepareBackup } from "../src/data";
+import { first } from "./helpers";
 
-const sampleData = () => ({
+/** A backup as plain JSON, so the tests can also break it in ways the types would not allow. */
+interface RawBackup {
+  version: unknown;
+  folders: Record<string, unknown>[];
+  notes: Record<string, unknown>[];
+}
+
+const sampleData = (): RawBackup => ({
   version: 2,
   folders: [{ id: "home", name: "Hem" }],
   notes: ["first", "second"].map((id) => ({
@@ -24,35 +32,36 @@ test("backup import remaps ids and preserves folder relationships without mutati
   const result = prepareBackup(source, () => `import-${++id}`);
   assert.deepEqual(source, original);
   assert.equal(result.notes.length, source.notes.length);
-  assert.equal(result.notes[0].folder_id, result.folders[0].id);
-  assert.notEqual(result.notes[0].id, source.notes[0].id);
-  assert.equal(result.notes[0].body, source.notes[0].body);
+  assert.equal(first(result.notes).folder_id, first(result.folders).id);
+  assert.notEqual(first(result.notes).id, first(source.notes).id);
+  assert.equal(first(result.notes).body, first(source.notes).body);
 });
 
 test("invalid backups fail before any data is written", () => {
-  for (const corrupt of [
+  const corruptions: ((data: RawBackup) => void)[] = [
     (data) => {
       data.version = 99;
     },
     (data) => {
-      data.notes[0].folder_id = "missing";
+      first(data.notes).folder_id = "missing";
     },
     (data) => {
-      data.notes[0].body = null;
+      first(data.notes).body = null;
     },
     (data) => {
-      data.notes[0].created_at = -1;
+      first(data.notes).created_at = -1;
     },
     (data) => {
-      data.notes[0].favorite = "false";
+      first(data.notes).favorite = "false";
     },
     (data) => {
-      data.folders.push(data.folders[0]);
+      data.folders.push(first(data.folders));
     },
     (data) => {
-      data.notes.push(data.notes[0]);
+      data.notes.push(first(data.notes));
     },
-  ]) {
+  ];
+  for (const corrupt of corruptions) {
     const data = sampleData();
     corrupt(data);
     assert.throws(() => prepareBackup(data));
@@ -61,11 +70,11 @@ test("invalid backups fail before any data is written", () => {
 
 test("unfiled and trashed notes survive backup round-trip", () => {
   const data = sampleData();
-  data.notes[0].folder_id = null;
-  data.notes[0].trashed = true;
+  first(data.notes).folder_id = null;
+  first(data.notes).trashed = true;
   const imported = prepareBackup(JSON.parse(JSON.stringify(data)));
-  assert.equal(imported.notes[0].folder_id, null);
-  assert.equal(imported.notes[0].trashed, true);
+  assert.equal(first(imported.notes).folder_id, null);
+  assert.equal(first(imported.notes).trashed, true);
 });
 
 test("note previews remove markdown markup while retaining content", () => {

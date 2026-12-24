@@ -6,15 +6,21 @@ import {
   folderTree,
   hasFolderCycle,
   withoutFolder,
-} from "../src/folders.js";
-import { prepareBackup } from "../src/data.js";
+} from "../src/folders";
+import { prepareBackup } from "../src/data";
+import type { Folder, Note } from "../src/types";
+import { first } from "./helpers";
 
-const folder = (id, parent_id = null) => ({ id, name: id, parent_id });
+const folder = (id: string, parent_id: string | null = null): Folder => ({
+  id,
+  name: id,
+  parent_id,
+});
 // "inner" comes before its parent on purpose.
 const folders = [folder("inner", "sub"), folder("top"), folder("sub", "top"), folder("other")];
 
 test("the tree lists subfolders below their parent and hides collapsed ones", () => {
-  const rows = (collapsed) =>
+  const rows = (collapsed?: Set<string>) =>
     folderTree(folders, collapsed).map((r) => [r.folder.id, r.depth, r.hasChildren]);
   assert.deepEqual(rows(), [
     ["top", 0, true],
@@ -26,7 +32,7 @@ test("the tree lists subfolders below their parent and hides collapsed ones", ()
     ["top", 0, true],
     ["other", 0, false],
   ]);
-  assert.equal(folderTree([folder("a", "missing")])[0].depth, 0);
+  assert.equal(first(folderTree([folder("a", "missing")])).depth, 0);
 });
 
 test("path and family follow the hierarchy", () => {
@@ -39,22 +45,33 @@ test("path and family follow the hierarchy", () => {
 });
 
 test("removing a folder moves its contents up one level", () => {
-  const notes = [{ id: "n", folder_id: "sub" }];
+  const notes: Note[] = [
+    {
+      id: "n",
+      title: "",
+      body: "",
+      folder_id: "sub",
+      favorite: false,
+      trashed: false,
+      created_at: 0,
+      updated_at: 0,
+    },
+  ];
   const once = withoutFolder({ version: 2, folders, notes }, "sub");
-  assert.equal(once.folders.find((f) => f.id === "inner").parent_id, "top");
-  assert.equal(once.notes[0].folder_id, "top");
-  assert.equal(withoutFolder(once, "top").notes[0].folder_id, null);
+  assert.equal(once.folders.find((f) => f.id === "inner")?.parent_id, "top");
+  assert.equal(first(once.notes).folder_id, "top");
+  assert.equal(first(withoutFolder(once, "top").notes).folder_id, null);
 });
 
 test("backups keep subfolders under new ids and still accept older files", () => {
   const result = prepareBackup({ version: 2, folders, notes: [] }, (id) => `new-${id}`);
-  assert.equal(result.folders[0].parent_id, "new-sub");
+  assert.equal(first(result.folders).parent_id, "new-sub");
   const old = prepareBackup({ version: 2, folders: [{ id: "a", name: "A" }], notes: [] });
-  assert.equal(old.folders[0].parent_id, null);
+  assert.equal(first(old.folders).parent_id, null);
 });
 
 test("backups with broken folder structures are rejected", () => {
-  const load = (list) => () => prepareBackup({ version: 2, folders: list, notes: [] });
+  const load = (list: Folder[]) => () => prepareBackup({ version: 2, folders: list, notes: [] });
   assert.throws(load([folder("a", "missing")]), /saknas/);
   assert.throws(load([folder("a", "b"), folder("b", "a")]), /cirkelreferens/);
   assert.equal(hasFolderCycle(folders), false);
