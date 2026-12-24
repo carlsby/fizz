@@ -1,0 +1,15 @@
+{
+  "name": "@fizz/theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Fizz theme: light and dark colours for Tailwind, and the apps' logo colours",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./theme.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
