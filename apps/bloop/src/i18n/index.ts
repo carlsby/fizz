@@ -6,6 +6,7 @@
  *   t("{n} devices", { n: 3 })         → "3 enheter"
  */
 import { createI18n } from "@fizz/i18n";
+import { setTranslator } from "@fizz/ui";
 import { useSettings } from "@/stores/settings";
 import { sv } from "./sv";
 
@@ -21,3 +22,6 @@ export const { t, locale, currentLang, useLang } = createI18n(LANGUAGES, {
   get: () => useSettings.getState().language,
   subscribe: (listener) => useSettings.subscribe(listener),
 });
+
+// The shared components show their few texts in the app's language.
+setTranslator(t);

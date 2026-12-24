@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { comboFromEvent } from "@/app/shortcuts";
 import { Logo } from "@/app/Logo";
-import { Modal, Segmented, Switch } from "@/components/ui";
+import { Modal, Segmented, Switch } from "@fizz/ui";
 import { RESOLVERS } from "@/features/dns/resolvers";
 import { dbApi, errorMessage, toolsApi, type AppInfo } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import {
   useSettings,
   type ShortcutAction,
 } from "@/stores/settings";
-import { toast } from "@/stores/toast";
+import { toast } from "@fizz/ui";
 import { useWorkspace } from "@/stores/workspace";
 import { CATEGORIES, TOOLS, type ToolProps } from "@/tools/registry";
 import { t } from "@/i18n";

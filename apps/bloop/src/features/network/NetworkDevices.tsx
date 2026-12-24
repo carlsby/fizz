@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, EmptyState, ErrorBanner, Notice, Spinner } from "@/components/ui";
+import { CopyButton, EmptyState, ErrorBanner, Notice, Spinner } from "@fizz/ui";
 import { useHistory } from "@/hooks/useHistory";
 import { useTabState } from "@/hooks/useTabState";
 import { errorMessage, netApi, type LanDevice, type LanScan } from "@/lib/ipc";

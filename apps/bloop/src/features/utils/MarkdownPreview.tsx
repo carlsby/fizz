@@ -4,7 +4,7 @@ import { marked } from "marked";
 import { useMemo } from "react";
 import { Editor } from "@/components/Editor";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, SplitPane } from "@/components/ui";
+import { CopyButton, SplitPane } from "@fizz/ui";
 import { useTabState } from "@/hooks/useTabState";
 import { exportTextFile, importTextFile } from "@/lib/files";
 import { toolsApi } from "@/lib/ipc";

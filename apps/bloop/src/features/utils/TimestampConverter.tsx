@@ -1,7 +1,7 @@
 import { Clock } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton } from "@/components/ui";
+import { CopyButton } from "@fizz/ui";
 import { useTabState } from "@/hooks/useTabState";
 import type { ToolProps } from "@/tools/registry";
 import { locale, t } from "@/i18n";

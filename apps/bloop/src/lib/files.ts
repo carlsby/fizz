@@ -1,6 +1,6 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { errorMessage, toolsApi } from "./ipc";
-import { toast } from "@/stores/toast";
+import { toast } from "@fizz/ui";
 import { t } from "@/i18n";
 
 /** Asks for a file and returns its text, or null if cancelled. */

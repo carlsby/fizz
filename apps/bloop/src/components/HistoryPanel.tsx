@@ -1,6 +1,6 @@
 import { History, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { SplitPane } from "./ui";
+import { SplitPane } from "@fizz/ui";
 import type { useHistory } from "@/hooks/useHistory";
 import { useTabState } from "@/hooks/useTabState";
 import type { HistoryEntry } from "@/lib/ipc";

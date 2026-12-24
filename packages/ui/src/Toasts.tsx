@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Info, X } from "lucide-react";
-import { useToasts } from "@/stores/toast";
+import { useToasts } from "./toast";
 
 export function Toasts() {
   const { toasts, dismiss } = useToasts();

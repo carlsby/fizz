@@ -15,15 +15,7 @@ import { terminalActions } from "@/app/TerminalPanel";
 import { EnvIcon, EnvPicker } from "@/components/EnvPicker";
 import { OutputLog } from "@/components/OutputLog";
 import { ToolHeader } from "@/components/ToolHeader";
-import {
-  CopyButton,
-  EmptyState,
-  Field,
-  Modal,
-  Segmented,
-  Spinner,
-  SplitPane,
-} from "@/components/ui";
+import { CopyButton, EmptyState, Field, Modal, Segmented, Spinner, SplitPane } from "@fizz/ui";
 import { useHistory } from "@/hooks/useHistory";
 import { useProcess } from "@/hooks/useProcess";
 import { useTabState } from "@/hooks/useTabState";
@@ -39,7 +31,7 @@ import {
   relativeTime,
 } from "@/lib/utils";
 import { useAvailableEnvs } from "@/stores/env";
-import { toast } from "@/stores/toast";
+import { toast } from "@fizz/ui";
 import type { ToolProps } from "@/tools/registry";
 import { t } from "@/i18n";
 
