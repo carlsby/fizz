@@ -132,6 +132,7 @@ export const sv: Record<string, string> = {
   Light: "Ljust",
   Dark: "Mörkt",
   Language: "Språk",
+  Custom: "Eget",
   "Keep for": "Behåll i",
   "Expired items are removed at start-up and once an hour while Ploof runs.":
     "Det som har gått ut tas bort vid start och en gång i timmen medan Ploof körs.",
