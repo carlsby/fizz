@@ -34,6 +34,10 @@ depends on `tauri-plugin-updater`.
   `%LOCALAPPDATA%\se.carlsby.noot.next\`, checks the copied database and renames
   the old data folder to `se.carlsby.noot.next.old` (`src-tauri/src/migrate.rs`).
   The hub (phase 6) has to recognise both installations.
+- Noot 1.x (Electron, NeDB in `%APPDATA%\Noot\Noot_save`) is a separate app and
+  keeps working. New Noot does not remove it. Its notes come over with
+  **Settings → Import from the old Noot**, which can be run again without
+  duplicates (`apps/noot/src/legacy.ts`).
 - The "last version in the old repositories that points at Fizz" step in phase 10
   is not needed. A note at the top of the old READMEs ("Moved to carlsby/fizz") is
   enough.

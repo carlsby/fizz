@@ -72,6 +72,14 @@ Notes are saved in `%APPDATA%\se.carlsby.noot\noot.sqlite3` on Windows. Use **Se
 
 Noot used to be called Noot Next. Installing Noot removes Noot Next, and on its first start Noot copies the notes, folders and settings over. The old data is kept in `%APPDATA%\se.carlsby.noot.next.old\` and is never deleted automatically. If both folders already have notes, Noot leaves the old one alone.
 
+### Moving from Noot 1.x
+
+Open **Settings → Import from the old Noot**. Noot reads `%APPDATA%\Noot\Noot_save` directly, or lets you choose the `.db` files yourself, for example ones copied from another computer.
+
+- Each old list becomes a note with a checklist, and drawings become images.
+- Folders and subfolders keep their structure.
+- You can import more than once. Only missing notes are added, and edited notes are never overwritten. Noot 1.x itself is not changed.
+
 ## Security
 
 - Stored notes are rendered without interpreting raw HTML. The only exception is a bare `<u>` for underline.
@@ -95,6 +103,7 @@ src/lib/ipc.ts         Tauri calls and the browser preview's storage
 src/data.ts            Backup validation and plain text previews
 src/folders.ts         Folder hierarchy
 src/place.ts           Last open note and folder
+src/legacy.ts          Import from Noot 1.x
 src/types.ts           Types for notes, folders and settings
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
 tests/                 Tests, run with Vitest
