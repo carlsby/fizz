@@ -17,6 +17,9 @@
   },
   "scripts": {
     "postinstall": "npm ci --prefix tools/eslint --no-audit --no-fund",
+    "dev": "tsx scripts/app.ts dev",
+    "build": "tsx scripts/app.ts build",
+    "build:all": "tsx scripts/app.ts build:all",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsx scripts/workspaces.ts typecheck",
     "lint": "node tools/eslint/node_modules/eslint/bin/eslint.js .",
