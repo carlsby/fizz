@@ -2,4 +2,49 @@
  * Swedish. The English text is the key, so a missing entry falls back to English.
  * tests/i18n.test.ts fails when a t("…") call in the code has no entry here.
  */
-export const sv: Record<string, string> = {};
+export const sv: Record<string, string> = {
+  // Editor and menus
+  "The note is too large to save. Remove an image or some text.":
+    "Anteckningen är för stor för att sparas. Ta bort en bild eller lite text.",
+  "The link must start with http, https or mailto.":
+    "Länken måste börja med http, https eller mailto.",
+  "Images can be at most 1.5 MB.": "Bilden får vara högst 1,5 MB.",
+  "This image format is not supported.": "Bildformatet stöds inte.",
+  "Press Ctrl+Shift+V to paste.": "Tryck Ctrl+Shift+V för att klistra in.",
+  "Press Ctrl+V to paste.": "Tryck Ctrl+V för att klistra in.",
+  "Open link": "Öppna länk",
+  "Copy link": "Kopiera länk",
+  "Edit link…": "Redigera länk…",
+  "Remove link": "Ta bort länk",
+  "Add link…": "Lägg till länk…",
+  Undo: "Ångra",
+  Redo: "Gör om",
+  Cut: "Klipp ut",
+  Copy: "Kopiera",
+  "Paste as text": "Klistra in som text",
+  Paste: "Klistra in",
+  "Select all": "Markera allt",
+  Format: "Format",
+  Bold: "Fetstil",
+  Italic: "Kursiv",
+  Underline: "Understruken",
+  Strikethrough: "Genomstruken",
+  "Clear formatting": "Rensa formatering",
+  "Ctrl Space": "Ctrl Mellanslag",
+  Paragraph: "Stycke",
+  "Body text": "Brödtext",
+  "Heading 1": "Rubrik 1",
+  "Heading 2": "Rubrik 2",
+  "Heading 3": "Rubrik 3",
+  Heading: "Rubrik",
+  "Bulleted list": "Punktlista",
+  "Numbered list": "Numrerad lista",
+  Checklist: "Checklista",
+  Link: "Länk",
+  Editing: "Redigering",
+  Formatting: "Formatering",
+  "Note content": "Anteckningens innehåll",
+  "Write here…": "Skriv här…",
+  "[Image: {alt}]": "[Bild: {alt}]",
+  "no description": "utan beskrivning",
+};
