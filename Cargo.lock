@@ -1102,6 +1102,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fizz-shell"
+version = "0.1.0"
+dependencies = [
+ "tauri",
+ "tauri-plugin-opener",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
