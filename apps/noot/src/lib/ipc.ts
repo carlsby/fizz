@@ -8,6 +8,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { withoutFolder } from "../folders.js";
 import type { Folder, Note, Snapshot } from "../types";
+import { t } from "../i18n";
 
 /** True in the desktop app, false in the browser preview. */
 export const native = isTauri();
@@ -24,7 +25,7 @@ function writePreview(data: Snapshot): void {
 }
 
 function notInPreview(): never {
-  throw new Error("Okänd åtgärd");
+  throw new Error(t("Unknown action"));
 }
 
 /** Replaces the item with the same id, or adds it at the end. */

@@ -1,6 +1,7 @@
 import { Check, CircleAlert, Info, X } from "lucide-react";
 import { IconButton } from "./IconButton";
 import type { ToastKind } from "./types";
+import { t } from "./i18n";
 
 export interface ToastMessage {
   message: string;
@@ -21,7 +22,7 @@ export function Toast({ toast, onClose }: { toast: ToastMessage; onClose: () => 
         <Check size={16} />
       )}
       <span>{toast.message}</span>
-      <IconButton icon={X} label="Stäng meddelande" onClick={onClose} />
+      <IconButton icon={X} label={t("Close message")} onClick={onClose} />
     </div>
   );
 }

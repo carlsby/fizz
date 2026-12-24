@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // One shared tooltip for the whole app. Elements describe their own text:
-//   data-tip="Fetstil"       text
+//   data-tip="Bold"          text
 //   data-keys="Ctrl B"       keyboard shortcut (optional)
 //   data-tip-clipped         only show when the text in the element is cut off
 const DELAY = 450;

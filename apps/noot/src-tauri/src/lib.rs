@@ -40,7 +40,7 @@ fn validate_folder(folder: &Folder) -> Result<(), String> {
         || folder.name.trim().is_empty()
         || folder.name.chars().count() > 80
     {
-        return Err("Mappnamnet måste innehålla 1–80 tecken.".into());
+        return Err("A folder name must have 1–80 characters.".into());
     }
     Ok(())
 }
@@ -59,7 +59,7 @@ fn check_folder_cycle(connection: &Connection, id: &str) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
     if cycle {
-        return Err("En mapp kan inte ligga i sig själv eller i sina undermappar.".into());
+        return Err("A folder cannot be inside itself or its own subfolders.".into());
     }
     Ok(())
 }
@@ -96,10 +96,10 @@ fn validate_note(note: &Note) -> Result<(), String> {
         || note.title.chars().count() > 300
         || note.body.len() > 2_000_000
     {
-        return Err("Anteckningen är för stor eller har ett ogiltigt id.".into());
+        return Err("The note is too large or has an invalid id.".into());
     }
     if note.created_at < 0 || note.updated_at < 0 {
-        return Err("Ogiltigt datum.".into());
+        return Err("Invalid date.".into());
     }
     Ok(())
 }
@@ -131,7 +131,7 @@ fn write_note(connection: &Connection, note: &Note, insert_only: bool) -> Result
 
 fn import_into(connection: &mut Connection, data: Snapshot) -> Result<(), String> {
     if data.version != 2 || data.notes.len() > 20_000 || data.folders.len() > 2_000 {
-        return Err("Säkerhetskopian stöds inte eller är för stor.".into());
+        return Err("The backup is not supported or is too large.".into());
     }
     let transaction = connection.transaction().map_err(|e| e.to_string())?;
     for folder in &data.folders {
@@ -365,9 +365,9 @@ fn file_name(title: &str) -> String {
 
 #[tauri::command]
 fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    let parsed = tauri::Url::parse(&url).map_err(|_| "Ogiltig länk".to_string())?;
+    let parsed = tauri::Url::parse(&url).map_err(|_| "Invalid link".to_string())?;
     if !matches!(parsed.scheme(), "https" | "http" | "mailto") {
-        return Err("Den här länktypen stöds inte.".into());
+        return Err("This kind of link is not supported.".into());
     }
     app.opener()
         .open_url(url, None::<&str>)

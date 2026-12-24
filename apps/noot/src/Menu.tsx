@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Notify } from "./types";
+import { t } from "./i18n";
 
 // Shared menu for dropdowns and right-click.
 
@@ -276,7 +277,7 @@ export function textFieldItems(
   const readOnly = el.readOnly || el.disabled;
   return [
     {
-      label: "Klipp ut",
+      label: t("Cut"),
       icon: ScissorsIcon,
       shortcut: "Ctrl X",
       disabled: !hasSelection || readOnly,
@@ -286,7 +287,7 @@ export function textFieldItems(
       },
     },
     {
-      label: "Kopiera",
+      label: t("Copy"),
       icon: CopyIcon,
       shortcut: "Ctrl C",
       disabled: !hasSelection,
@@ -296,7 +297,7 @@ export function textFieldItems(
       },
     },
     {
-      label: "Klistra in",
+      label: t("Paste"),
       icon: PasteIcon,
       shortcut: "Ctrl V",
       disabled: readOnly,
@@ -304,7 +305,7 @@ export function textFieldItems(
     },
     { type: "separator" },
     {
-      label: "Markera allt",
+      label: t("Select all"),
       icon: SelectIcon,
       shortcut: "Ctrl A",
       onSelect: () => {
@@ -322,7 +323,7 @@ export async function pasteText(restore: () => void, notify?: Notify) {
     document.execCommand("insertText", false, text);
   } catch {
     restore();
-    notify?.("Tryck Ctrl+V för att klistra in.", "info");
+    notify?.(t("Press Ctrl+V to paste."), "info");
   }
 }
 

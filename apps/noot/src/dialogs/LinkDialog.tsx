@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "../Modal";
+import { t } from "../i18n";
 
 interface LinkDialogProps {
   /** The link's address now, or empty for a new link. */
@@ -13,7 +14,7 @@ interface LinkDialogProps {
 export function LinkDialog({ current, onApply, onClose }: LinkDialogProps) {
   const [url, setUrl] = useState(current);
   return (
-    <Modal title={current ? "Redigera länk" : "Lägg till länk"} onClose={onClose}>
+    <Modal title={current ? t("Edit link") : t("Add link")} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -21,7 +22,7 @@ export function LinkDialog({ current, onApply, onClose }: LinkDialogProps) {
         }}
       >
         <label className="field-label" htmlFor="link-url">
-          Adress
+          {t("Address")}
         </label>
         <input
           id="link-url"
@@ -31,19 +32,19 @@ export function LinkDialog({ current, onApply, onClose }: LinkDialogProps) {
           maxLength={2000}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://exempel.se"
+          placeholder={t("https://example.com")}
         />
         <div className="modal-actions">
           {current && (
             <button type="button" className="text-button danger-text" onClick={() => onApply("")}>
-              Ta bort länk
+              {t("Remove link")}
             </button>
           )}
           <button type="button" className="secondary-button" onClick={onClose}>
-            Avbryt
+            {t("Cancel")}
           </button>
           <button className="primary-button" disabled={!url.trim()}>
-            Spara
+            {t("Save")}
           </button>
         </div>
       </form>

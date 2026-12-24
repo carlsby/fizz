@@ -34,6 +34,7 @@ import {
 import { CopyIcon, PasteIcon, ScissorsIcon, SelectIcon } from "./Menu";
 import type { MenuItem, MenuProps } from "./Menu";
 import type { Notify } from "./types";
+import { t } from "./i18n";
 
 // Security:
 // - Stored content is Markdown, rendered by react-markdown, which never
@@ -59,7 +60,7 @@ const markdownComponents: Components = {
         data-src={typeof src === "string" && /^https?:/i.test(src) ? src : undefined}
         data-alt={alt || undefined}
       >
-        [Bild: {alt || "utan beskrivning"}]
+        {t("[Image: {alt}]", { alt: alt || t("no description") })}
       </span>
     ),
 };
@@ -324,10 +325,7 @@ export default function RichEditor({
       const md = htmlToMarkdown(ref.current.innerHTML);
       if (md === emitted.current) return;
       if (new TextEncoder().encode(md).length > MAX_NOTE) {
-        notify(
-          "Anteckningen är för stor för att sparas. Ta bort en bild eller lite text.",
-          "error",
-        );
+        notify(t("The note is too large to save. Remove an image or some text."), "error");
         return;
       }
       emitted.current = md;
@@ -490,7 +488,7 @@ export default function RichEditor({
       }
       if (!input) return anchor && exec("unlink");
       const url = normalizeUrl(input);
-      if (!url) return notify("Länken måste börja med http, https eller mailto.", "error");
+      if (!url) return notify(t("The link must start with http, https or mailto."), "error");
       if (selection().isCollapsed)
         exec("insertHTML", `<a href="${escapeHtml(url)}">${escapeHtml(input.trim())}</a>`);
       else exec("createLink", url);
@@ -508,11 +506,11 @@ export default function RichEditor({
   };
 
   const insertImage = (file: Blob) => {
-    if (file.size > MAX_IMAGE) return notify("Bilden får vara högst 1,5 MB.", "error");
+    if (file.size > MAX_IMAGE) return notify(t("Images can be at most 1.5 MB."), "error");
     const reader = new FileReader();
     reader.onload = () => {
       const src = String(reader.result);
-      if (!inlineImage.test(src)) return notify("Bildformatet stöds inte.", "error");
+      if (!inlineImage.test(src)) return notify(t("This image format is not supported."), "error");
       exec("insertHTML", `<img src="${src}" alt="" draggable="false">`);
     };
     reader.readAsDataURL(file);
@@ -536,7 +534,7 @@ export default function RichEditor({
       if (!plain && navigator.clipboard.read) {
         const items = await navigator.clipboard.read();
         for (const item of items) {
-          const image = item.types.find((t) => t.startsWith("image/"));
+          const image = item.types.find((type) => type.startsWith("image/"));
           if (image) {
             restore();
             return insertImage(await item.getType(image));
@@ -553,10 +551,7 @@ export default function RichEditor({
       exec("insertText", text);
     } catch {
       restore();
-      notify(
-        plain ? "Tryck Ctrl+Shift+V för att klistra in." : "Tryck Ctrl+V för att klistra in.",
-        "info",
-      );
+      notify(plain ? t("Press Ctrl+Shift+V to paste.") : t("Press Ctrl+V to paste."), "info");
     }
   };
 
@@ -709,27 +704,33 @@ export default function RichEditor({
       const href = anchor.getAttribute("href");
       items.push(
         {
-          label: "Öppna länk",
+          label: t("Open link"),
           icon: ExternalLink,
           disabled: !safeHref(href),
           onSelect: () => openLink(href ?? ""),
         },
         {
-          label: "Kopiera länk",
+          label: t("Copy link"),
           icon: CopyIcon,
           onSelect: () => navigator.clipboard.writeText(href || "").catch(() => {}),
         },
-        { label: "Redigera länk…", icon: Link2, disabled: readOnly, onSelect: run(editLink) },
-        { label: "Ta bort länk", icon: Unlink, disabled: readOnly, onSelect: run(removeLink) },
+        { label: t("Edit link…"), icon: Link2, disabled: readOnly, onSelect: run(editLink) },
+        { label: t("Remove link"), icon: Unlink, disabled: readOnly, onSelect: run(removeLink) },
         { type: "separator" },
       );
     }
     const h = history.current;
     if (!readOnly)
       items.push(
-        { label: "Ångra", icon: Undo2, shortcut: "Ctrl Z", disabled: h.index <= 0, onSelect: undo },
         {
-          label: "Gör om",
+          label: t("Undo"),
+          icon: Undo2,
+          shortcut: "Ctrl Z",
+          disabled: h.index <= 0,
+          onSelect: undo,
+        },
+        {
+          label: t("Redo"),
           icon: Redo2,
           shortcut: "Ctrl Y",
           disabled: h.index >= h.stack.length - 1,
@@ -739,7 +740,7 @@ export default function RichEditor({
       );
     items.push(
       {
-        label: "Klipp ut",
+        label: t("Cut"),
         icon: ScissorsIcon,
         shortcut: "Ctrl X",
         disabled: readOnly || !hasSelection,
@@ -749,21 +750,21 @@ export default function RichEditor({
         }),
       },
       {
-        label: "Kopiera",
+        label: t("Copy"),
         icon: CopyIcon,
         shortcut: "Ctrl C",
         disabled: !hasSelection,
         onSelect: run(() => document.execCommand("copy")),
       },
       {
-        label: "Klistra in",
+        label: t("Paste"),
         icon: PasteIcon,
         shortcut: "Ctrl V",
         disabled: readOnly,
         onSelect: () => pasteFromClipboard(false),
       },
       {
-        label: "Klistra in som text",
+        label: t("Paste as text"),
         shortcut: "Ctrl Shift V",
         disabled: readOnly,
         onSelect: () => pasteFromClipboard(true),
@@ -773,82 +774,82 @@ export default function RichEditor({
       items.push(
         { type: "separator" },
         {
-          label: "Format",
+          label: t("Format"),
           icon: Bold,
           items: [
-            { label: "Fetstil", icon: Bold, shortcut: "Ctrl B", onSelect: run(() => exec("bold")) },
+            { label: t("Bold"), icon: Bold, shortcut: "Ctrl B", onSelect: run(() => exec("bold")) },
             {
-              label: "Kursiv",
+              label: t("Italic"),
               icon: Italic,
               shortcut: "Ctrl I",
               onSelect: run(() => exec("italic")),
             },
             {
-              label: "Understruken",
+              label: t("Underline"),
               icon: Underline,
               shortcut: "Ctrl U",
               onSelect: run(() => exec("underline")),
             },
             {
-              label: "Genomstruken",
+              label: t("Strikethrough"),
               icon: Strikethrough,
               shortcut: "Ctrl Shift X",
               onSelect: run(() => exec("strikeThrough")),
             },
             { type: "separator" },
             {
-              label: "Rensa formatering",
+              label: t("Clear formatting"),
               icon: RemoveFormatting,
-              shortcut: "Ctrl Mellanslag",
+              shortcut: t("Ctrl Space"),
               onSelect: run(() => exec("removeFormat")),
             },
           ],
         },
         {
-          label: "Stycke",
+          label: t("Paragraph"),
           icon: Heading2,
           items: [
             {
-              label: "Brödtext",
+              label: t("Body text"),
               icon: Pilcrow,
               shortcut: "Ctrl 0",
               onSelect: run(() => exec("formatBlock", "<p>")),
             },
             {
-              label: "Rubrik 1",
+              label: t("Heading 1"),
               icon: Heading1,
               shortcut: "Ctrl 1",
               onSelect: run(() => setBlock("h1")),
             },
             {
-              label: "Rubrik 2",
+              label: t("Heading 2"),
               icon: Heading2,
               shortcut: "Ctrl 2",
               onSelect: run(() => setBlock("h2")),
             },
             {
-              label: "Rubrik 3",
+              label: t("Heading 3"),
               icon: Heading3,
               shortcut: "Ctrl 3",
               onSelect: run(() => setBlock("h3")),
             },
             { type: "separator" },
             {
-              label: "Punktlista",
+              label: t("Bulleted list"),
               icon: List,
               shortcut: "Ctrl Shift 8",
               checked: !!state.ul,
               onSelect: run(toggleBullets),
             },
             {
-              label: "Numrerad lista",
+              label: t("Numbered list"),
               icon: ListOrdered,
               shortcut: "Ctrl Shift 7",
               checked: !!state.ol,
               onSelect: run(toggleNumbers),
             },
             {
-              label: "Checklista",
+              label: t("Checklist"),
               icon: CheckSquare,
               shortcut: "Ctrl Shift 9",
               checked: !!state.check,
@@ -859,7 +860,7 @@ export default function RichEditor({
       );
       if (!anchor)
         items.push({
-          label: "Lägg till länk…",
+          label: t("Add link…"),
           icon: Link2,
           shortcut: "Ctrl L",
           onSelect: run(editLink),
@@ -868,7 +869,7 @@ export default function RichEditor({
     items.push(
       { type: "separator" },
       {
-        label: "Markera allt",
+        label: t("Select all"),
         icon: SelectIcon,
         shortcut: "Ctrl A",
         onSelect: () => {
@@ -880,7 +881,7 @@ export default function RichEditor({
         },
       },
     );
-    openMenu({ x: e.clientX, y: e.clientY, items, label: "Redigering" });
+    openMenu({ x: e.clientX, y: e.clientY, items, label: t("Editing") });
   };
 
   if (handle)
@@ -903,42 +904,44 @@ export default function RichEditor({
     onClick: () => void,
   ) => ({ icon, label, keys, active, onClick });
   const tools = [
-    tool(Heading2, "Rubrik", "Ctrl 2", state.heading, toggleHeading),
+    tool(Heading2, t("Heading"), "Ctrl 2", state.heading, toggleHeading),
     null,
-    tool(Bold, "Fetstil", "Ctrl B", state.bold, () => exec("bold")),
-    tool(Italic, "Kursiv", "Ctrl I", state.italic, () => exec("italic")),
-    tool(Underline, "Understruken", "Ctrl U", state.underline, () => exec("underline")),
-    tool(Strikethrough, "Genomstruken", "Ctrl Shift X", state.strike, () => exec("strikeThrough")),
-    tool(RemoveFormatting, "Rensa formatering", "Ctrl Mellanslag", undefined, () =>
+    tool(Bold, t("Bold"), "Ctrl B", state.bold, () => exec("bold")),
+    tool(Italic, t("Italic"), "Ctrl I", state.italic, () => exec("italic")),
+    tool(Underline, t("Underline"), "Ctrl U", state.underline, () => exec("underline")),
+    tool(Strikethrough, t("Strikethrough"), "Ctrl Shift X", state.strike, () =>
+      exec("strikeThrough"),
+    ),
+    tool(RemoveFormatting, t("Clear formatting"), t("Ctrl Space"), undefined, () =>
       exec("removeFormat"),
     ),
     null,
-    tool(List, "Punktlista", "Ctrl Shift 8", state.ul, toggleBullets),
-    tool(ListOrdered, "Numrerad lista", "Ctrl Shift 7", state.ol, toggleNumbers),
-    tool(CheckSquare, "Checklista", "Ctrl Shift 9", state.check, toggleChecklist),
+    tool(List, t("Bulleted list"), "Ctrl Shift 8", state.ul, toggleBullets),
+    tool(ListOrdered, t("Numbered list"), "Ctrl Shift 7", state.ol, toggleNumbers),
+    tool(CheckSquare, t("Checklist"), "Ctrl Shift 9", state.check, toggleChecklist),
     null,
-    tool(Link2, "Länk", "Ctrl L", state.link, editLink),
+    tool(Link2, t("Link"), "Ctrl L", state.link, editLink),
   ];
 
   return (
     <>
       <div className="editor-toolbar">
-        <div className="format-buttons" role="toolbar" aria-label="Formatering">
-          {tools.map((t, i) =>
-            t ? (
+        <div className="format-buttons" role="toolbar" aria-label={t("Formatting")}>
+          {tools.map((item, i) =>
+            item ? (
               <button
                 key={i}
                 type="button"
-                className={`icon-button ${t.active ? "active" : ""}`}
-                data-tip={t.label}
-                data-keys={t.keys}
-                aria-label={t.label}
-                aria-pressed={t.active === undefined ? undefined : !!t.active}
+                className={`icon-button ${item.active ? "active" : ""}`}
+                data-tip={item.label}
+                data-keys={item.keys}
+                aria-label={item.label}
+                aria-pressed={item.active === undefined ? undefined : !!item.active}
                 disabled={readOnly}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={t.onClick}
+                onClick={item.onClick}
               >
-                <t.icon size={17} strokeWidth={1.7} />
+                <item.icon size={17} strokeWidth={1.7} />
               </button>
             ) : (
               <span key={i} className="toolbar-divider" />
@@ -956,9 +959,9 @@ export default function RichEditor({
         suppressContentEditableWarning
         role="textbox"
         aria-multiline="true"
-        aria-label="Anteckningens innehåll"
+        aria-label={t("Note content")}
         aria-readonly={readOnly}
-        data-placeholder="Skriv här…"
+        data-placeholder={t("Write here…")}
         spellCheck
         onInput={onInput}
         onKeyDown={onKeyDown}

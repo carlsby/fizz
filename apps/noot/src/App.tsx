@@ -49,6 +49,7 @@ import { Tooltip } from "./Tooltip";
 import { IconButton } from "./IconButton";
 import { Toast } from "./Toast";
 import type { ToastMessage } from "./Toast";
+import { countCharacters, countMatches, countNotes, countWords } from "./i18n/counts";
 import { ConfirmDialog } from "./dialogs/ConfirmDialog";
 import type { ConfirmAction } from "./dialogs/ConfirmDialog";
 import { FolderDialog } from "./dialogs/FolderDialog";
@@ -68,19 +69,21 @@ import type {
   Theme,
   View,
 } from "./types";
+import { errorText, locale, t, useLang } from "./i18n";
 
 const DEV = import.meta.env?.DEV;
 
-const labels: Record<string, string> = {
-  all: "Alla anteckningar",
-  favorites: "Favoriter",
-  recent: "Senaste",
-  trash: "Papperskorg",
-  unfiled: "Utan mapp",
-};
+// A function, so the names are translated in the current language.
+const labels = (): Record<string, string> => ({
+  all: t("All notes"),
+  favorites: t("Favorites"),
+  recent: t("Recent"),
+  trash: t("Trash"),
+  unfiled: t("No folder"),
+});
 const dateLabel = (value: number) =>
-  new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" }).format(value);
-const countWords = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
+  new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(value);
+const wordsIn = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
 
 /** The element an event happened in that matches selector, if the target is an element. */
 const closestTo = (target: EventTarget | null, selector: string) =>
@@ -106,6 +109,8 @@ type DragItem = { folder: FolderData; note?: undefined } | { note: Note; folder?
 type SaveState = "saved" | "pending" | "saving" | "error";
 
 export default function App() {
+  // Re-renders everything when the language changes, since t() reads it while rendering.
+  const lang = useLang();
   const [data, setData] = useState<Snapshot | null>(null);
   const dataRef = useRef<Snapshot | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -182,6 +187,9 @@ export default function App() {
     localStorage.setItem("noot-next.fontSize", String(fontSize));
   }, [fontSize]);
   useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
     const media = matchMedia("(max-width: 980px)");
     const change = () => {
       setNarrowNav(media.matches);
@@ -230,13 +238,13 @@ export default function App() {
     setLoadError("");
     try {
       const result = await ipc.getSnapshot();
-      place.current = resolvePlace(readPlace(), result, Object.keys(labels));
+      place.current = resolvePlace(readPlace(), result, Object.keys(labels()));
       replaceData(result);
       setView(place.current.view);
       setSelectedId(place.current.note);
       setMobileEditor(place.current.editor);
     } catch (error) {
-      setLoadError(String(error));
+      setLoadError(errorText(error));
     }
   }, [replaceData]);
   useEffect(() => {
@@ -260,7 +268,7 @@ export default function App() {
         setSaveError("");
       } catch (error) {
         setSaveState("error");
-        setSaveError(String(error));
+        setSaveError(errorText(error));
         throw error;
       } finally {
         saving.current = null;
@@ -347,13 +355,13 @@ export default function App() {
               await flush();
               await currentWindow.destroy();
             } catch {
-              notify("Appen hålls öppen eftersom dina ändringar inte kunde sparas.", "error");
+              notify(t("Noot stays open because your changes could not be saved."), "error");
             }
           });
           if (cancelled) unlisten();
           else dispose = unlisten;
         })
-        .catch((error) => notify(String(error), "error"));
+        .catch((error) => notify(errorText(error), "error"));
     return () => {
       cancelled = true;
       dispose?.();
@@ -367,7 +375,7 @@ export default function App() {
     try {
       await action();
     } catch (error) {
-      notify(`Det gick inte att slutföra: ${String(error)}`, "error");
+      notify(t("Could not finish: {error}", { error: errorText(error) }), "error");
     } finally {
       setBusy(false);
     }
@@ -439,32 +447,35 @@ export default function App() {
   const folders = data?.folders || [];
   const notes = data?.notes || [];
   const currentFolder = folders.find((f) => f.id === view);
-  const viewTitle = currentFolder?.name || labels[view] || "Anteckningar";
+  const viewTitle = currentFolder?.name || labels()[view] || t("Notes");
+  // Search and sorting follow the language, so the lists are rebuilt when it changes.
+  const tag = locale();
   const searchIndex = useMemo(
     () =>
-      new Map(notes.map((n) => [n.id, `${n.title}\n${plainText(n.body)}`.toLocaleLowerCase("sv")])),
-    [notes],
+      new Map(notes.map((n) => [n.id, `${n.title}\n${plainText(n.body)}`.toLocaleLowerCase(tag)])),
+    [notes, tag],
   );
   // A folder also shows the notes in its subfolders.
   const viewFolders = useMemo(() => folderFamily(folders, view), [folders, view]);
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("sv");
+    const term = query.trim().toLocaleLowerCase(tag);
+    const collator = new Intl.Collator(tag);
     return notes
       .filter((n) => {
         if (view === "trash" ? !n.trashed : n.trashed) return false;
         if (view === "favorites" && !n.favorite) return false;
         if (view === "unfiled" && n.folder_id) return false;
-        if (!labels[view] && !inFolders(viewFolders, n.folder_id)) return false;
+        if (!labels()[view] && !inFolders(viewFolders, n.folder_id)) return false;
         return !term || !!searchIndex.get(n.id)?.includes(term);
       })
       .sort((a, b) =>
         sort === "title"
-          ? (a.title || "Namnlös anteckning").localeCompare(b.title || "Namnlös anteckning", "sv")
+          ? collator.compare(a.title || t("Untitled note"), b.title || t("Untitled note"))
           : sort === "created"
             ? b.created_at - a.created_at
             : b.updated_at - a.updated_at,
       );
-  }, [notes, view, viewFolders, query, sort, searchIndex]);
+  }, [notes, view, viewFolders, query, sort, searchIndex, tag]);
   const selected = filtered.find((n) => n.id === selectedId) || filtered[0] || null;
   const noteFolderPath = selected ? folderPath(folders, selected.folder_id) : [];
   const noteFolder = noteFolderPath.at(-1);
@@ -502,7 +513,7 @@ export default function App() {
       setDialog(null);
       if (dialog.moveNote) updateNote(dialog.moveNote, { folder_id: folder.id });
       else chooseView(folder.id);
-      notify(dialog.folder ? "Mappen har bytt namn." : "Mappen är skapad.");
+      notify(dialog.folder ? t("The folder has been renamed.") : t("The folder has been created."));
     });
   };
 
@@ -520,12 +531,14 @@ export default function App() {
       });
       if (parentId) setFolderOpen(parentId, true);
       const target = snapshot().folders.find((f) => f.id === parentId);
-      notify(target ? `Flyttad till ”${target.name}”.` : "Flyttad till översta nivån.");
+      notify(
+        target ? t("Moved to “{name}”.", { name: target.name }) : t("Moved to the top level."),
+      );
     });
   };
 
   // Drag and drop: folders and notes can be dropped on a folder, folders also on the
-  // heading (top level) and notes on "Utan mapp". The target is null for both of those.
+  // heading (top level) and notes on t("No folder"). The target is null for both of those.
   const dragSource = (item: DragItem) => ({
     draggable: true,
     onDragStart: (e: ReactDragEvent) => {
@@ -573,7 +586,7 @@ export default function App() {
       await flush();
       if (ipc.native) {
         const path = await ipc.exportBackup();
-        if (path) notify("Säkerhetskopian är sparad.");
+        if (path) notify(t("The backup has been saved."));
       } else
         download(
           JSON.stringify(snapshot(), null, 2),
@@ -594,7 +607,7 @@ export default function App() {
     e.target.value = "";
     if (!file) return;
     run(async () => {
-      if (file.size > 20_000_000) throw new Error("Filen får vara högst 20 MB.");
+      if (file.size > 20_000_000) throw new Error(t("The file can be at most 20 MB."));
       const imported = prepareBackup(JSON.parse(await file.text()));
       setDialog({ type: "import", imported, fileName: file.name });
     });
@@ -607,21 +620,21 @@ export default function App() {
         const path = folderPath(snapshot().folders, dialog.folder.id);
         replaceData(withoutFolder(snapshot(), dialog.folder.id));
         if (view === dialog.folder.id) chooseView(path.at(-2)?.id || "all");
-        notify("Mappen togs bort. Anteckningarna finns kvar.");
+        notify(t("The folder was removed. Its notes are still there."));
       } else if (dialog?.type === "deleteNote") {
         await ipc.deleteNote(dialog.note.id);
         replaceData({
           ...snapshot(),
           notes: snapshot().notes.filter((n) => n.id !== dialog.note.id),
         });
-        notify("Anteckningen har raderats permanent.");
+        notify(t("The note has been deleted for good."));
       } else if (dialog?.type === "import") {
         await ipc.importBackup(dialog.imported);
         const result = await ipc.getSnapshot();
         replaceData(result);
         chooseView("all");
         setSelectedId(dialog.imported.notes[0]?.id || null);
-        notify(`${dialog.imported.notes.length} anteckningar importerades.`);
+        notify(t("{notes} imported.", { notes: countNotes(dialog.imported.notes.length) }));
       }
       setDialog(null);
     });
@@ -644,7 +657,7 @@ export default function App() {
   const openLink = useCallback(
     (href: string) => {
       if (!safeHref(href)) return;
-      if (ipc.native) ipc.openLink(href).catch((error) => notify(String(error), "error"));
+      if (ipc.native) ipc.openLink(href).catch((error) => notify(errorText(error), "error"));
       else window.open(href, "_blank", "noopener,noreferrer");
     },
     [notify],
@@ -657,7 +670,7 @@ export default function App() {
     const copy: Note = {
       ...note,
       id: newId(),
-      title: `${note.title || "Namnlös anteckning"} (kopia)`,
+      title: t("{title} (copy)", { title: note.title || t("Untitled note") }),
       trashed: false,
       created_at: Date.now(),
       updated_at: Date.now(),
@@ -672,25 +685,25 @@ export default function App() {
       await flush();
       if (ipc.native) {
         const path = await ipc.exportNote(note.id);
-        if (path) notify("Anteckningen är exporterad.");
+        if (path) notify(t("The note has been exported."));
       } else
         download(
           `# ${note.title}\n\n${note.body}`,
-          `${(note.title || "anteckning").replace(/[<>:"/\\|?*]/g, "-")}.md`,
+          `${(note.title || t("note")).replace(/[<>:"/\\|?*]/g, "-")}.md`,
           "text/markdown",
         );
     });
   const trashNote = (note: Note) => {
     updateNote(note.id, { trashed: true });
-    notify("Flyttad till papperskorgen. Du kan återställa den där.");
+    notify(t("Moved to the trash. You can restore it from there."));
   };
   const restoreNote = (note: Note) => {
     updateNote(note.id, { trashed: false });
-    notify("Anteckningen har återställts.");
+    notify(t("The note has been restored."));
   };
   const folderChoices = (note: Note): MenuItem[] => [
     {
-      label: "Utan mapp",
+      label: t("No folder"),
       checked: !note.folder_id,
       onSelect: () => updateNote(note.id, { folder_id: null }),
     },
@@ -702,7 +715,7 @@ export default function App() {
     })),
     { type: "separator" },
     {
-      label: "Ny mapp…",
+      label: t("New folder…"),
       icon: Plus,
       onSelect: () => setDialog({ type: "folder", moveNote: note.id }),
     },
@@ -710,41 +723,41 @@ export default function App() {
   const noteItems = (note: Note): MenuItem[] =>
     note.trashed
       ? [
-          { label: "Öppna", icon: FileText, onSelect: () => chooseNote(note) },
+          { label: t("Open"), icon: FileText, onSelect: () => chooseNote(note) },
           { type: "separator" },
-          { label: "Återställ", icon: Undo2, onSelect: () => restoreNote(note) },
-          { label: "Exportera Markdown", icon: ArrowDownToLine, onSelect: () => exportNote(note) },
+          { label: t("Restore"), icon: Undo2, onSelect: () => restoreNote(note) },
+          { label: t("Export Markdown"), icon: ArrowDownToLine, onSelect: () => exportNote(note) },
           { type: "separator" },
           {
-            label: "Radera permanent…",
+            label: t("Delete for good…"),
             icon: Trash2,
             danger: true,
             onSelect: () => setDialog({ type: "deleteNote", note }),
           },
         ]
       : [
-          { label: "Öppna", icon: FileText, onSelect: () => chooseNote(note) },
+          { label: t("Open"), icon: FileText, onSelect: () => chooseNote(note) },
           {
-            label: note.favorite ? "Ta bort från favoriter" : "Lägg till i favoriter",
+            label: note.favorite ? t("Remove from favorites") : t("Add to favorites"),
             icon: Star,
             onSelect: () => updateNote(note.id, { favorite: !note.favorite }),
           },
-          { label: "Flytta till", icon: FolderInput, items: folderChoices(note) },
+          { label: t("Move to"), icon: FolderInput, items: folderChoices(note) },
           { type: "separator" },
-          { label: "Duplicera", icon: Copy, onSelect: () => duplicateNote(note) },
-          { label: "Exportera Markdown", icon: ArrowDownToLine, onSelect: () => exportNote(note) },
+          { label: t("Duplicate"), icon: Copy, onSelect: () => duplicateNote(note) },
+          { label: t("Export Markdown"), icon: ArrowDownToLine, onSelect: () => exportNote(note) },
           {
-            label: "Kopiera som text",
+            label: t("Copy as text"),
             icon: CopyIcon,
             onSelect: () =>
               navigator.clipboard
                 .writeText(`${note.title}\n\n${plainText(note.body)}`.trim())
-                .then(() => notify("Kopierad."))
-                .catch(() => notify("Kunde inte kopiera.", "error")),
+                .then(() => notify(t("Copied.")))
+                .catch(() => notify(t("Could not copy."), "error")),
           },
           { type: "separator" },
           {
-            label: "Flytta till papperskorg",
+            label: t("Move to trash"),
             icon: Trash2,
             danger: true,
             onSelect: () => trashNote(note),
@@ -757,7 +770,7 @@ export default function App() {
     const parentId = folderPath(all, folder.id).at(-2)?.id ?? null;
     return [
       {
-        label: "Översta nivån",
+        label: t("Top level"),
         checked: parentId === null,
         onSelect: () => moveFolder(folder.id, null),
       },
@@ -772,29 +785,29 @@ export default function App() {
     ];
   };
   const folderItems = (folder: FolderData): MenuItem[] => [
-    { label: "Ny anteckning här", icon: FilePlus, onSelect: () => createNote(folder.id) },
+    { label: t("New note here"), icon: FilePlus, onSelect: () => createNote(folder.id) },
     {
-      label: "Ny undermapp…",
+      label: t("New subfolder…"),
       icon: FolderPlus,
       onSelect: () => setDialog({ type: "folder", parent: folder.id }),
     },
-    { label: "Flytta till", icon: FolderInput, items: parentChoices(folder) },
+    { label: t("Move to"), icon: FolderInput, items: parentChoices(folder) },
     { type: "separator" },
     {
-      label: "Byt namn…",
+      label: t("Rename…"),
       icon: Pencil,
       onSelect: () => setDialog({ type: "folder", folder }),
     },
     {
-      label: "Ta bort mapp…",
+      label: t("Remove folder…"),
       icon: Trash2,
       danger: true,
       onSelect: () => setDialog({ type: "deleteFolder", folder }),
     },
   ];
   const viewItems = (id: View): MenuItem[] => [
-    { label: "Öppna", icon: FileText, onSelect: () => chooseView(id) },
-    { label: "Ny anteckning", icon: FilePlus, onSelect: () => createNote(id) },
+    { label: t("Open"), icon: FileText, onSelect: () => chooseView(id) },
+    { label: t("New note"), icon: FilePlus, onSelect: () => createNote(id) },
   ];
 
   // Right-click everywhere: custom menus where they exist, otherwise cut/copy/paste
@@ -813,7 +826,7 @@ export default function App() {
           x: e.clientX,
           y: e.clientY,
           items: textFieldItems(field, notify),
-          label: "Text",
+          label: t("Text"),
         });
         return;
       }
@@ -823,10 +836,10 @@ export default function App() {
         setMenu({
           x: e.clientX,
           y: e.clientY,
-          label: "Markering",
+          label: t("Selection"),
           items: [
             {
-              label: "Kopiera",
+              label: t("Copy"),
               icon: CopyIcon,
               shortcut: "Ctrl C",
               onSelect: () =>
@@ -901,12 +914,12 @@ export default function App() {
     return (
       <main className="boot-state">
         <img src="/noot.svg" width="48" height="48" alt="" />
-        <h1>{loadError ? "Kunde inte öppna anteckningarna" : "Öppnar Noot"}</h1>
+        <h1>{loadError ? t("Could not open your notes") : t("Opening Noot")}</h1>
         {loadError ? (
           <>
             <p>{loadError}</p>
             <button className="primary-button" onClick={load}>
-              Försök igen
+              {t("Try again")}
             </button>
           </>
         ) : (
@@ -924,7 +937,7 @@ export default function App() {
       {sidebarOpen && (
         <button
           className="sidebar-scrim"
-          aria-label="Stäng navigation"
+          aria-label={t("Close navigation")}
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -932,7 +945,7 @@ export default function App() {
         ref={sidebarRef}
         inert={narrowNav && !sidebarOpen}
         className={`sidebar ${sidebarOpen ? "is-open" : ""}`}
-        aria-label="Huvudnavigation"
+        aria-label={t("Main navigation")}
       >
         <a
           className="brand"
@@ -941,7 +954,7 @@ export default function App() {
             e.preventDefault();
             chooseView("all");
           }}
-          aria-label="Noot, alla anteckningar"
+          aria-label={t("Noot, all notes")}
         >
           <img src="/noot.svg" alt="" />
           <span>noot</span>
@@ -949,10 +962,10 @@ export default function App() {
         </a>
         <button className="new-note" onClick={createNote}>
           <Plus size={18} />
-          <span>Ny anteckning</span>
+          <span>{t("New note")}</span>
           <kbd>Ctrl N</kbd>
         </button>
-        <nav className="main-nav" aria-label="Anteckningsvyer">
+        <nav className="main-nav" aria-label={t("Note views")}>
           {(
             [
               [FileText, "all", liveNotes.length],
@@ -965,10 +978,10 @@ export default function App() {
               className={`nav-item ${view === id ? "active" : ""}`}
               aria-current={view === id ? "page" : undefined}
               onClick={() => chooseView(id)}
-              onContextMenu={(e) => openFrom(e, { items: viewItems(id), label: labels[id] })}
+              onContextMenu={(e) => openFrom(e, { items: viewItems(id), label: labels()[id] })}
             >
               <Icon size={18} strokeWidth={1.6} />
-              <span>{labels[id]}</span>
+              <span>{labels()[id]}</span>
               {count != null && <span className="nav-count">{count}</span>}
             </button>
           ))}
@@ -978,14 +991,14 @@ export default function App() {
             className={`section-label ${dropTarget === "top" ? "drop-target" : ""}`}
             {...dropZone("top", null, "folder")}
           >
-            <span>MINA MAPPAR</span>
+            <span>{t("MY FOLDERS")}</span>
             <IconButton
               icon={Plus}
-              label="Skapa mapp"
+              label={t("Create folder")}
               onClick={() => setDialog({ type: "folder" })}
             />
           </div>
-          <nav aria-label="Mappar">
+          <nav aria-label={t("Folders")}>
             {folderTree(folders, collapsed).map(({ folder, depth, hasChildren }) => {
               const open = !collapsed.has(folder.id);
               const family = folderFamily(folders, folder.id);
@@ -1000,7 +1013,11 @@ export default function App() {
                       type="button"
                       className="folder-toggle"
                       aria-expanded={open}
-                      aria-label={`${open ? "Fäll ihop" : "Fäll ut"} ${folder.name}`}
+                      aria-label={
+                        open
+                          ? t("Collapse {name}", { name: folder.name })
+                          : t("Expand {name}", { name: folder.name })
+                      }
                       onClick={() => setFolderOpen(folder.id, !open)}
                     >
                       <ChevronRight size={12} />
@@ -1041,11 +1058,11 @@ export default function App() {
               {...dropZone("unfiled", null, "note")}
               onClick={() => chooseView("unfiled")}
               onContextMenu={(e) =>
-                openFrom(e, { items: viewItems("unfiled"), label: "Utan mapp" })
+                openFrom(e, { items: viewItems("unfiled"), label: t("No folder") })
               }
             >
               <FileText size={17} strokeWidth={1.6} />
-              <span>Utan mapp</span>
+              <span>{t("No folder")}</span>
               <span className="folder-count">{liveNotes.filter((n) => !n.folder_id).length}</span>
             </button>
           </nav>
@@ -1056,28 +1073,32 @@ export default function App() {
             onClick={() => chooseView("trash")}
             onContextMenu={(e) =>
               openFrom(e, {
-                label: "Papperskorg",
-                items: [{ label: "Öppna", icon: Trash2, onSelect: () => chooseView("trash") }],
+                label: t("Trash"),
+                items: [{ label: t("Open"), icon: Trash2, onSelect: () => chooseView("trash") }],
               })
             }
           >
             <Trash2 size={17} strokeWidth={1.6} />
-            <span>Papperskorg</span>
+            <span>{t("Trash")}</span>
             {notes.some((n) => n.trashed) && (
               <span className="folder-count">{notes.filter((n) => n.trashed).length}</span>
             )}
           </button>
           <button className="nav-item" onClick={() => setDialog({ type: "settings" })}>
             <Settings2 size={17} strokeWidth={1.6} />
-            <span>Inställningar</span>
+            <span>{t("Settings")}</span>
           </button>
         </div>
       </aside>
 
-      <section className="note-panel" aria-label="Anteckningslista">
+      <section className="note-panel" aria-label={t("Note list")}>
         <header className="list-header">
           <div className="list-heading">
-            <IconButton icon={Menu} label="Öppna navigation" onClick={() => setSidebarOpen(true)} />
+            <IconButton
+              icon={Menu}
+              label={t("Open navigation")}
+              onClick={() => setSidebarOpen(true)}
+            />
             <h1 data-tip={viewTitle} data-tip-clipped="">
               {viewTitle}
             </h1>
@@ -1085,7 +1106,7 @@ export default function App() {
             {currentFolder && (
               <IconButton
                 icon={MoreHorizontal}
-                label="Hantera mapp"
+                label={t("Manage folder")}
                 aria-haspopup="menu"
                 aria-expanded={menu?.label === currentFolder.name}
                 onClick={(e) =>
@@ -1098,8 +1119,8 @@ export default function App() {
             <Search size={16} />
             <input
               ref={searchRef}
-              aria-label="Sök anteckningar"
-              placeholder="Sök i den här vyn…"
+              aria-label={t("Search notes")}
+              placeholder={t("Search this view…")}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -1109,7 +1130,7 @@ export default function App() {
             {query ? (
               <IconButton
                 icon={X}
-                label="Rensa sökning"
+                label={t("Clear search")}
                 onClick={() => {
                   setQuery("");
                   searchRef.current?.focus();
@@ -1122,24 +1143,24 @@ export default function App() {
         </header>
         <div className="list-tools">
           <span>
-            {query ? `${filtered.length} träffar` : view === "trash" ? "BORTTAGNA" : "ANTECKNINGAR"}
+            {query ? countMatches(filtered.length) : view === "trash" ? t("DELETED") : t("NOTES")}
           </span>
           <button
             type="button"
             className="sort-control"
             aria-haspopup="menu"
-            aria-expanded={menu?.label === "Sortera"}
-            aria-label="Sortera anteckningar"
-            data-tip="Sortera anteckningar"
+            aria-expanded={menu?.label === t("Sort")}
+            aria-label={t("Sort notes")}
+            data-tip={t("Sort notes")}
             onClick={(e) =>
               openBelow(e, {
                 align: "end",
-                label: "Sortera",
+                label: t("Sort"),
                 items: (
                   [
-                    ["updated", "Senast ändrad"],
-                    ["created", "Senast skapad"],
-                    ["title", "Titel A–Ö"],
+                    ["updated", t("Last changed")],
+                    ["created", t("Last created")],
+                    ["title", t("Title A–Z")],
                   ] satisfies [SortOrder, string][]
                 ).map(([value, label]) => ({
                   label,
@@ -1151,7 +1172,11 @@ export default function App() {
           >
             <ArrowUpDown size={13} />
             <span>
-              {{ updated: "Senast ändrad", created: "Senast skapad", title: "Titel A–Ö" }[sort]}
+              {
+                { updated: t("Last changed"), created: t("Last created"), title: t("Title A–Z") }[
+                  sort
+                ]
+              }
             </span>
             <ChevronDown size={12} />
           </button>
@@ -1168,22 +1193,24 @@ export default function App() {
                   setSelectedId(note.id);
                   openFrom(e, {
                     items: noteItems(note),
-                    label: note.title || "Namnlös anteckning",
+                    label: note.title || t("Untitled note"),
                   });
                 }}
                 aria-current={selected?.id === note.id ? "true" : undefined}
               >
                 <div className="preview-title">
-                  <h2 data-tip={note.title || "Namnlös anteckning"} data-tip-clipped="">
-                    {note.title || "Namnlös anteckning"}
+                  <h2 data-tip={note.title || t("Untitled note")} data-tip-clipped="">
+                    {note.title || t("Untitled note")}
                   </h2>
                   {note.favorite && <Star size={13} className="star-filled" />}
                 </div>
-                <p>{plainText(note.body) || "Ingen text"}</p>
+                <p>{plainText(note.body) || t("No text")}</p>
                 <div className="preview-meta">
                   <span>{dateLabel(note.updated_at)}</span>
                   <span aria-hidden="true" className="meta-separator" />
-                  <span>{folders.find((f) => f.id === note.folder_id)?.name || "Utan mapp"}</span>
+                  <span>
+                    {folders.find((f) => f.id === note.folder_id)?.name || t("No folder")}
+                  </span>
                 </div>
               </button>
             ))
@@ -1192,28 +1219,28 @@ export default function App() {
               <Search size={27} />
               <h2>
                 {query
-                  ? "Inga träffar ännu"
+                  ? t("No matches yet")
                   : view === "trash"
-                    ? "Papperskorgen är tom"
-                    : "Inga anteckningar"}
+                    ? t("The trash is empty")
+                    : t("No notes")}
               </h2>
               <p>
                 {query
-                  ? "Prova ett annat ord eller välj en annan vy."
+                  ? t("Try another word or choose another view.")
                   : view === "favorites"
-                    ? "Stjärnmarkera en anteckning så hittar du den här."
+                    ? t("Star a note and you will find it here.")
                     : view === "trash"
-                      ? "Borttagna anteckningar hamnar här."
-                      : "Skapa din första anteckning här."}
+                      ? t("Deleted notes end up here.")
+                      : t("Create your first note here.")}
               </p>
               {query ? (
                 <button className="text-button" onClick={() => setQuery("")}>
-                  Rensa sökning
+                  {t("Clear search")}
                 </button>
               ) : (
                 !["trash", "favorites"].includes(view) && (
                   <button className="text-button" onClick={createNote}>
-                    Skapa anteckning
+                    {t("Create note")}
                   </button>
                 )
               )}
@@ -1221,39 +1248,39 @@ export default function App() {
           )}
         </div>
         <footer className="list-footer">
-          <span>{filtered.length} anteckningar</span>
-          <IconButton icon={Plus} label="Ny anteckning" keys="Ctrl N" onClick={createNote} />
+          <span>{countNotes(filtered.length)}</span>
+          <IconButton icon={Plus} label={t("New note")} keys="Ctrl N" onClick={createNote} />
         </footer>
       </section>
 
-      <main className="workspace" aria-label="Skrivyta">
+      <main className="workspace" aria-label={t("Writing area")}>
         <header className="workspace-header">
           <div className="breadcrumb">
             <span className="mobile-back">
               <IconButton
                 icon={ArrowLeft}
-                label="Tillbaka till anteckningar"
+                label={t("Back to notes")}
                 onClick={() => setMobileEditor(false)}
               />
             </span>
             <IconButton
               icon={focusMode ? Menu : PanelLeftClose}
-              label={focusMode ? "Visa sidopaneler" : "Fokusläge"}
+              label={focusMode ? t("Show side panels") : t("Focus mode")}
               onClick={() => setFocusMode(!focusMode)}
             />
             <span className="breadcrumb-folder">
               <FolderOpen size={15} />
               <span data-tip={noteFolderPath.map((f) => f.name).join(" / ")} data-tip-clipped="">
-                {noteFolderPath.map((f) => f.name).join(" / ") || "Utan mapp"}
+                {noteFolderPath.map((f) => f.name).join(" / ") || t("No folder")}
               </span>
             </span>
             <ChevronRight size={13} />
             <span
               className="breadcrumb-note"
-              data-tip={selected?.title || "Anteckning"}
+              data-tip={selected?.title || t("Note")}
               data-tip-clipped=""
             >
-              {selected?.title || "Anteckning"}
+              {selected?.title || t("Note")}
             </span>
           </div>
           <div className="workspace-actions">
@@ -1262,10 +1289,10 @@ export default function App() {
               role="status"
               data-tip={
                 saveState === "error"
-                  ? "Kunde inte spara"
+                  ? t("Could not save")
                   : saveState === "saved"
-                    ? "Allt är sparat. Spara direkt"
-                    : "Sparar…"
+                    ? t("Everything is saved. Save now")
+                    : t("Saving…")
               }
               data-keys={saveState === "saved" ? "Ctrl S" : undefined}
             >
@@ -1278,10 +1305,10 @@ export default function App() {
               )}
               <span>
                 {saveState === "saved"
-                  ? "Alla ändringar sparade"
+                  ? t("All changes saved")
                   : saveState === "error"
-                    ? "Kunde inte spara"
-                    : "Sparar…"}
+                    ? t("Could not save")
+                    : t("Saving…")}
               </span>
             </span>
             {selected && (
@@ -1289,22 +1316,22 @@ export default function App() {
                 <span className="toolbar-divider" />
                 <IconButton
                   icon={Star}
-                  label={selected.favorite ? "Ta bort från favoriter" : "Lägg till i favoriter"}
+                  label={selected.favorite ? t("Remove from favorites") : t("Add to favorites")}
                   aria-pressed={selected.favorite}
                   onClick={() => updateNote(selected.id, { favorite: !selected.favorite })}
                 />
                 <IconButton
                   icon={MoreHorizontal}
-                  label="Fler alternativ"
+                  label={t("More options")}
                   aria-haspopup="menu"
-                  aria-expanded={menu?.label === "Anteckningsalternativ"}
+                  aria-expanded={menu?.label === t("Note options")}
                   onClick={(e) =>
                     openBelow(e, {
                       align: "end",
                       items: noteItems(selected).filter(
-                        (i) => !("label" in i) || i.label !== "Öppna",
+                        (i) => !("label" in i) || i.label !== t("Open"),
                       ),
-                      label: "Anteckningsalternativ",
+                      label: t("Note options"),
                     })
                   }
                 />
@@ -1314,24 +1341,26 @@ export default function App() {
         </header>
         {saveState === "error" && (
           <div className="error-banner" role="alert">
-            <span>Ändringarna är inte sparade. {saveError}</span>
-            <button onClick={() => flush().catch(() => {})}>Försök igen</button>
+            <span>
+              {t("Your changes are not saved.")} {saveError}
+            </span>
+            <button onClick={() => flush().catch(() => {})}>{t("Try again")}</button>
           </div>
         )}
         {selected ? (
           <>
             {selected.trashed && (
               <div className="trash-banner">
-                <span>Den här anteckningen ligger i papperskorgen.</span>
+                <span>{t("This note is in the trash.")}</span>
                 <button onClick={() => restoreNote(selected)}>
                   <Undo2 size={15} />
-                  Återställ
+                  {t("Restore")}
                 </button>
                 <button
                   className="danger-text"
                   onClick={() => setDialog({ type: "deleteNote", note: selected })}
                 >
-                  Radera permanent
+                  {t("Delete for good")}
                 </button>
               </div>
             )}
@@ -1345,8 +1374,8 @@ export default function App() {
                 <textarea
                   ref={titleRef}
                   className="note-title"
-                  aria-label="Anteckningens titel"
-                  placeholder="Namnlös anteckning"
+                  aria-label={t("Note title")}
+                  placeholder={t("Untitled note")}
                   rows={1}
                   maxLength={300}
                   value={selected.title}
@@ -1368,23 +1397,23 @@ export default function App() {
                 <div className="document-meta">
                   <span>
                     <Clock3 size={13} />
-                    Ändrad {dateLabel(selected.updated_at)}
+                    {t("Changed {date}", { date: dateLabel(selected.updated_at) })}
                   </span>
                   <span aria-hidden="true" className="meta-separator" />
                   <button
                     type="button"
                     className="folder-picker"
                     aria-haspopup="menu"
-                    aria-expanded={menu?.label === "Flytta till mapp"}
-                    aria-label="Flytta anteckning till mapp"
-                    data-tip="Flytta till mapp"
+                    aria-expanded={menu?.label === t("Move to folder")}
+                    aria-label={t("Move note to folder")}
+                    data-tip={t("Move to folder")}
                     disabled={selected.trashed}
                     onClick={(e) =>
-                      openBelow(e, { items: folderChoices(selected), label: "Flytta till mapp" })
+                      openBelow(e, { items: folderChoices(selected), label: t("Move to folder") })
                     }
                   >
                     <Folder size={13} />
-                    <span>{noteFolder?.name || "Utan mapp"}</span>
+                    <span>{noteFolder?.name || t("No folder")}</span>
                     <ChevronDown size={12} />
                   </button>
                 </div>
@@ -1402,30 +1431,30 @@ export default function App() {
             </div>
             <footer className="document-footer">
               <span>
-                {countWords(selected.body)} ord
+                {countWords(wordsIn(selected.body))}
                 <span aria-hidden="true" className="meta-separator" />
-                {[...plainText(selected.body)].length} tecken
+                {countCharacters([...plainText(selected.body)].length)}
               </span>
               <button onClick={() => setDialog({ type: "shortcuts" })}>
                 <CircleHelp size={14} />
-                <span>Kortkommandon</span>
+                <span>{t("Keyboard shortcuts")}</span>
               </button>
             </footer>
           </>
         ) : (
           <div className="workspace-empty">
-            <h2>Ingen anteckning vald</h2>
+            <h2>{t("No note selected")}</h2>
             <p>
               {query
-                ? "Välj ett annat sökord för att hitta din anteckning."
-                : "Välj en anteckning eller skapa en ny."}
+                ? t("Choose another search word to find your note.")
+                : t("Choose a note or create a new one.")}
             </p>
             <button className="primary-button" onClick={createNote}>
               <Plus size={16} />
-              Ny anteckning
+              {t("New note")}
             </button>
             <span className="empty-shortcut">
-              eller tryck <kbd>Ctrl</kbd> + <kbd>N</kbd>
+              {t("or press")} <kbd>Ctrl</kbd> + <kbd>N</kbd>
             </span>
           </div>
         )}

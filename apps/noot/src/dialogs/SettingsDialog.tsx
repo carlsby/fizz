@@ -4,6 +4,7 @@ import { version } from "../../package.json";
 import * as ipc from "../lib/ipc";
 import { Modal } from "../Modal";
 import type { Theme } from "../types";
+import { LANGUAGES, languageSetting, setLanguage, t, useLang } from "../i18n";
 
 interface SettingsDialogProps {
   theme: Theme;
@@ -30,12 +31,14 @@ export function SettingsDialog({
   onImport,
   onClose,
 }: SettingsDialogProps) {
+  useLang();
+  const language = languageSetting();
   return (
-    <Modal title="Inställningar" wide onClose={onClose}>
+    <Modal title={t("Settings")} wide onClose={onClose}>
       <div className="setting-row">
         <div>
-          <strong>Utseende</strong>
-          <span>Välj ljus eller mörk arbetsyta.</span>
+          <strong>{t("Appearance")}</strong>
+          <span>{t("Choose a light or dark workspace.")}</span>
         </div>
         <div className="theme-switch">
           <button
@@ -44,7 +47,7 @@ export function SettingsDialog({
             onClick={() => onTheme("light")}
           >
             <Sun size={16} />
-            Ljust
+            {t("Light")}
           </button>
           <button
             aria-pressed={theme === "dark"}
@@ -52,16 +55,16 @@ export function SettingsDialog({
             onClick={() => onTheme("dark")}
           >
             <Moon size={16} />
-            Mörkt
+            {t("Dark")}
           </button>
         </div>
       </div>
       <div className="setting-row">
         <div>
           <label htmlFor="font-size">
-            <strong>Textstorlek</strong>
+            <strong>{t("Text size")}</strong>
           </label>
-          <span>För texten i dina anteckningar.</span>
+          <span>{t("For the text in your notes.")}</span>
         </div>
         <div className="font-range">
           <input
@@ -76,21 +79,43 @@ export function SettingsDialog({
           <span>{fontSize} px</span>
         </div>
       </div>
+      <div className="setting-row">
+        <div>
+          <strong>{t("Language")}</strong>
+          <span>{t("System follows the language Windows uses.")}</span>
+        </div>
+        <div className="theme-switch">
+          {[{ id: "system" as const, name: t("System") }, ...LANGUAGES].map(({ id, name }) => (
+            <button
+              key={id}
+              aria-pressed={language === id}
+              className={language === id ? "active" : ""}
+              onClick={() => setLanguage(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="settings-section">
-        <h3>Säkerhetskopiering</h3>
+        <h3>{t("Backups")}</h3>
         <p>
           {ipc.native
-            ? "Anteckningarna sparas lokalt i en SQLite-databas. Exportera en säkerhetskopia för att spara en extra kopia eller flytta till en annan dator."
-            : "Det här är webbförhandsvisningen. Anteckningarna sparas i webbläsaren, separat från skrivbordsappen. Exportera dem innan du rensar webbläsardata."}
+            ? t(
+                "Your notes are stored locally in an SQLite database. Export a backup to keep an extra copy or to move to another computer.",
+              )
+            : t(
+                "This is the browser preview. Notes are stored in the browser, separate from the desktop app. Export them before you clear browser data.",
+              )}
         </p>
         <div className="backup-actions">
           <button className="secondary-button" disabled={busy} onClick={onExport}>
             <ArrowDownToLine size={16} />
-            Exportera säkerhetskopia
+            {t("Export backup")}
           </button>
           <button className="secondary-button" disabled={busy} onClick={onImport}>
             <ArrowUpFromLine size={16} />
-            Importera
+            {t("Import")}
           </button>
         </div>
       </div>
