@@ -7,17 +7,29 @@ import { useEffect, useRef, useState } from "react";
 const DELAY = 450;
 const GAP = 7;
 
-const isClipped = (el) =>
+/** The element the tooltip is for, and whether its tooltip has been shown yet. */
+interface Target {
+  el: HTMLElement;
+  shown: boolean;
+}
+
+interface Tip {
+  text: string | undefined;
+  keys: string | undefined;
+  rect: DOMRect;
+}
+
+const isClipped = (el: Element) =>
   [el, ...el.querySelectorAll("*")].some((n) => n.scrollWidth > n.clientWidth + 1 && n.clientWidth);
 
 export function Tooltip() {
-  const ref = useRef(null);
-  const [tip, setTip] = useState(null);
-  const [pos, setPos] = useState(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   useEffect(() => {
     let timer = 0;
-    let target = null;
+    let target: Target | null = null;
     let hiddenAt = 0;
     const hide = () => {
       clearTimeout(timer);
@@ -25,14 +37,14 @@ export function Tooltip() {
       target = null;
       setTip(null);
     };
-    const show = (el) => {
+    const show = (el: HTMLElement | null) => {
       if (target?.el === el) return;
       hide();
       if (!el || el.getAttribute("aria-expanded") === "true") return;
       if (el.hasAttribute("data-tip-clipped") && !isClipped(el)) return;
-      const current = (target = { el, shown: false });
+      const current: Target = (target = { el, shown: false });
       // Moving straight from one button to the next skips the delay.
-      timer = setTimeout(
+      timer = window.setTimeout(
         () => {
           if (!el.isConnected) return;
           current.shown = true;
@@ -42,15 +54,17 @@ export function Tooltip() {
         Date.now() - hiddenAt < 250 ? 0 : DELAY,
       );
     };
-    const find = (node) => node.closest?.("[data-tip]") || null;
-    const over = (e) => {
-      if (e.pointerType !== "touch") show(find(e.target));
+    // The target may be the document or a text node, which have no closest().
+    const find = (node: EventTarget | null) =>
+      (node as Element | null)?.closest?.<HTMLElement>("[data-tip]") || null;
+    const over = (e: Event) => {
+      if ((e as PointerEvent).pointerType !== "touch") show(find(e.target));
     };
-    const focus = (e) => {
+    const focus = (e: Event) => {
       const el = find(e.target);
       if (el?.matches(":focus-visible")) show(el);
     };
-    const listeners = [
+    const listeners: [EventTarget, string, EventListener][] = [
       [document, "pointerover", over],
       [document, "focusin", focus],
       [document, "focusout", hide],
