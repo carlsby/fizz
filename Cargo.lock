@@ -2876,6 +2876,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ploof"
+version = "0.1.0"
+dependencies = [
+ "fizz-core",
+ "rusqlite",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

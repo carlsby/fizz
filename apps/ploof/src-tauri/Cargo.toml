@@ -1,0 +1,22 @@
+[package]
+name = "ploof"
+version = "0.1.0"
+description = "Ploof — frees up disk space, with a quarantine you empty when you like"
+authors = ["Carlsby"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Only the library for now. The Tauri app is added on top of it.
+[lib]
+name = "ploof_lib"
+
+[dependencies]
+fizz-core = { path = "../../../crates/fizz-core" }
+rusqlite.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
