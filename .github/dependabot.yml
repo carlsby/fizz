@@ -1,0 +1,41 @@
+version: 2
+
+# Weekly, grouped dependency updates, so there are a few pull requests a week
+# instead of one per package. Major versions get their own pull request.
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/tools/eslint"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Stockholm
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ["*"]
