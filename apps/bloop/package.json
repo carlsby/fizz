@@ -6,8 +6,10 @@
   "description": "Bloop — your everyday developer companion",
   "author": "Carlsby",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "tauri dev",
+    "dev:web": "vite",
+    "build": "tauri build",
+    "build:web": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "tauri": "tauri"

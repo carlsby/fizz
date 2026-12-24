@@ -41,21 +41,23 @@ You choose English or Swedish under Settings → Language, or search "language" 
 
 ## Development
 
-Requirements: Windows 10/11, Rust (MSVC toolchain), Visual Studio C++ build tools, Node.js 20+, WebView2.
+Requirements: Windows 10/11, Rust (MSVC toolchain), Visual Studio C++ build tools, Node.js 24+, WebView2.
+
+Run the commands from the root of the Fizz repository.
 
 ```powershell
-npm install
-npm run tauri dev       # run the app with hot reload
-npm run tauri build     # release build + NSIS installer in src-tauri/target/release/bundle/nsis
+npm install                   # installs every app in the repository
+npm run dev -w apps/bloop     # run the app with hot reload
+npm run build -w apps/bloop   # release build + NSIS installer in target/release/bundle/nsis
 ```
 
 Tests:
 
 ```powershell
-npm test                                  # frontend unit tests (vitest), including missing Swedish translations
-npm run typecheck
-cd src-tauri; cargo test --lib            # Rust unit tests
-cargo test --lib -- --ignored --nocapture # live checks against the real network and OS (LAN scan, ConPTY, WHOIS)
+npm test -w apps/bloop                            # frontend unit tests (vitest), including missing Swedish translations
+npm run typecheck -w apps/bloop
+cargo test -p bloop --lib                         # Rust unit tests
+cargo test -p bloop --lib -- --ignored --nocapture # live checks against the real network and OS (LAN scan, ConPTY, WHOIS)
 ```
 
 > On Windows, run `npm test` from a shell whose current directory uses an upper-case drive letter (`C:\…`). A lower-case `c:\` cwd makes Vitest load two copies of itself and every suite fails with "Cannot read properties of undefined (reading 'config')".
