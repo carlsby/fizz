@@ -16,7 +16,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "postinstall": "npm ci --prefix tools/eslint --no-audit --no-fund",
     "test": "vitest run",
+    "lint": "node tools/eslint/node_modules/eslint/bin/eslint.js .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json"
