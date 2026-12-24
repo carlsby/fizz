@@ -33,9 +33,9 @@ export const useEnvStore = create<EnvStore>((set) => ({
 }));
 
 /** Shells the Command Runner can run in. */
-export function useAvailableEnvs(): ExecEnv[] {
+export function useAvailableEnvs(): [ExecEnv, ...ExecEnv[]] {
   const info = useEnvStore((s) => s.info);
-  const list: ExecEnv[] = [{ kind: "powershell" }, { kind: "cmd" }];
+  const list: [ExecEnv, ...ExecEnv[]] = [{ kind: "powershell" }, { kind: "cmd" }];
   for (const d of info?.distros ?? []) list.push({ kind: "wsl", distro: d.name });
   return list;
 }
@@ -67,10 +67,11 @@ export function profileLabel(p: TerminalProfile) {
 }
 
 /** Every shell that is installed, in the order VS Code lists them. */
-export function profilesFor(info: EnvironmentInfo | null): TerminalProfile[] {
-  const list: TerminalProfile[] = [];
-  if (info?.pwshAvailable) list.push({ kind: "pwsh" });
-  list.push({ kind: "powershell" }, { kind: "cmd" });
+/** Always starts with PowerShell (or pwsh) and cmd, so the list is never empty. */
+export function profilesFor(info: EnvironmentInfo | null): [TerminalProfile, ...TerminalProfile[]] {
+  const list: [TerminalProfile, ...TerminalProfile[]] = info?.pwshAvailable
+    ? [{ kind: "pwsh" }, { kind: "powershell" }, { kind: "cmd" }]
+    : [{ kind: "powershell" }, { kind: "cmd" }];
   if (info?.gitBash) list.push({ kind: "gitBash" });
   const distros = [...(info?.distros ?? [])].sort(
     (a, b) => Number(b.isDefault) - Number(a.isDefault),
