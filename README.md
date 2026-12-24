@@ -15,8 +15,6 @@ A quiet, local-first notes app. Write in a rich text editor, keep notes in folde
 - Autosave, light and dark mode, and a focus mode
 - Backups as JSON, and import from the old Noot 1.x
 
-![Noot in dark mode](apps/noot/docs/screenshot.png)
-
 **[Read more about Noot →](apps/noot/README.md)**
 
 ## <img src="apps/bloop/public/bloop.svg" width="28" alt="" /> Bloop
