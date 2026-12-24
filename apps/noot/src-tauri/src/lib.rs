@@ -1,5 +1,8 @@
+mod migrate;
+
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 use std::sync::Mutex;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -374,12 +377,30 @@ fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Brings the notes and settings along from Noot Next, which used another identifier. Runs before
+/// the database is opened and before the window, and so WebView2, starts.
+fn move_from_noot_next(directory: &Path, local: &Path) -> std::io::Result<()> {
+    let (Some(parent), Some(local_parent)) = (directory.parent(), local.parent()) else {
+        return Ok(());
+    };
+    let old = parent.join(migrate::OLD_IDENTIFIER);
+    if migrate::move_data(&old, directory)? == migrate::Outcome::Moved {
+        let old_local = local_parent.join(migrate::OLD_IDENTIFIER);
+        if let Err(error) = migrate::copy_settings(&old_local, local) {
+            // The notes are what matters. Without the settings, Noot starts with its defaults.
+            eprintln!("Noot: could not copy the settings from Noot Next: {error}");
+        }
+    }
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let directory = app.path().app_data_dir()?;
+            move_from_noot_next(&directory, &app.path().app_local_data_dir()?)?;
             std::fs::create_dir_all(&directory)?;
             let connection = Connection::open(directory.join("noot.sqlite3"))?;
             connection.busy_timeout(std::time::Duration::from_secs(5))?;
