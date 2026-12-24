@@ -58,8 +58,16 @@ export function setLanguage(next: LanguageSetting) {
   setting = next;
   if (next === "system") storage?.removeItem(KEY);
   else storage?.setItem(KEY, next);
-  document.documentElement.lang = currentLang();
+  if (typeof document !== "undefined") document.documentElement.lang = currentLang();
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * An error from Rust or a thrown Error, in the current language when it is one of Noot's own
+ * messages. Other errors, from SQLite for example, stay as they are.
+ */
+export function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${t(error.message)}` : t(String(error));
 }
 
 const subscribe = (listener: () => void) => {

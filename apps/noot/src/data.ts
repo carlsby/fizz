@@ -1,5 +1,6 @@
 import { hasFolderCycle } from "./folders.js";
 import type { Backup, Folder, Note } from "./types";
+import { t } from "./i18n";
 
 export const newId = () => crypto.randomUUID();
 
@@ -76,11 +77,11 @@ export function prepareBackup(
   input: unknown,
   idFactory: (oldId: string) => string = newId,
 ): Backup {
-  if (!isBackupInput(input)) throw new Error("Välj en säkerhetskopia från Noot Next.");
+  if (!isBackupInput(input)) throw new Error(t("Choose a backup from Noot Next."));
   const ids = new Map<string, string>();
   const folders = input.folders.map((f): Folder => {
     if (!isBackupFolder(f) || ids.has(f.id))
-      throw new Error("Säkerhetskopian innehåller en ogiltig mapp.");
+      throw new Error(t("The backup contains an invalid folder."));
     const id = idFactory(f.id);
     ids.set(f.id, id);
     // A parent_id that is not a string is never among the ids, so the loop below rejects it.
@@ -92,17 +93,17 @@ export function prepareBackup(
     if (folder.parent_id === null) continue;
     const parent = ids.get(folder.parent_id);
     if (parent === undefined)
-      throw new Error("Säkerhetskopian innehåller en undermapp vars överordnade mapp saknas.");
+      throw new Error(t("The backup contains a subfolder whose parent folder is missing."));
     folder.parent_id = parent;
   }
-  if (hasFolderCycle(folders)) throw new Error("Mapparna innehåller en cirkelreferens.");
+  if (hasFolderCycle(folders)) throw new Error(t("The folders contain a circular reference."));
   const noteIds = new Set<string>();
   const notes = input.notes.map((n): Note => {
     const folderId = isFields(n) ? n.folder_id : undefined;
     // As for parent_id: a folder_id that is not a string is not found and is rejected.
     const folder = folderId == null ? null : ids.get(folderId as string);
     if (!isBackupNote(n) || noteIds.has(n.id) || folder === undefined)
-      throw new Error("Säkerhetskopian innehåller en ogiltig anteckning.");
+      throw new Error(t("The backup contains an invalid note."));
     noteIds.add(n.id);
     return { ...n, id: idFactory(n.id), folder_id: folder };
   });

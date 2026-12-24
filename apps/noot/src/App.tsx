@@ -69,7 +69,7 @@ import type {
   Theme,
   View,
 } from "./types";
-import { t } from "./i18n";
+import { errorText, t } from "./i18n";
 
 const DEV = import.meta.env?.DEV;
 
@@ -239,7 +239,7 @@ export default function App() {
       setSelectedId(place.current.note);
       setMobileEditor(place.current.editor);
     } catch (error) {
-      setLoadError(String(error));
+      setLoadError(errorText(error));
     }
   }, [replaceData]);
   useEffect(() => {
@@ -263,7 +263,7 @@ export default function App() {
         setSaveError("");
       } catch (error) {
         setSaveState("error");
-        setSaveError(String(error));
+        setSaveError(errorText(error));
         throw error;
       } finally {
         saving.current = null;
@@ -356,7 +356,7 @@ export default function App() {
           if (cancelled) unlisten();
           else dispose = unlisten;
         })
-        .catch((error) => notify(String(error), "error"));
+        .catch((error) => notify(errorText(error), "error"));
     return () => {
       cancelled = true;
       dispose?.();
@@ -370,7 +370,7 @@ export default function App() {
     try {
       await action();
     } catch (error) {
-      notify(t("Could not finish: {error}", { error: String(error) }), "error");
+      notify(t("Could not finish: {error}", { error: errorText(error) }), "error");
     } finally {
       setBusy(false);
     }
@@ -649,7 +649,7 @@ export default function App() {
   const openLink = useCallback(
     (href: string) => {
       if (!safeHref(href)) return;
-      if (ipc.native) ipc.openLink(href).catch((error) => notify(String(error), "error"));
+      if (ipc.native) ipc.openLink(href).catch((error) => notify(errorText(error), "error"));
       else window.open(href, "_blank", "noopener,noreferrer");
     },
     [notify],

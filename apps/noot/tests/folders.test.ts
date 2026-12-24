@@ -10,6 +10,10 @@ import {
 import { prepareBackup } from "../src/data";
 import type { Folder, Note } from "../src/types";
 import { first } from "./helpers";
+import { setLanguage } from "../src/i18n";
+
+// The error messages are checked in English, whatever language the computer uses.
+setLanguage("en");
 
 const folder = (id: string, parent_id: string | null = null): Folder => ({
   id,
@@ -72,7 +76,7 @@ test("backups keep subfolders under new ids and still accept older files", () =>
 
 test("backups with broken folder structures are rejected", () => {
   const load = (list: Folder[]) => () => prepareBackup({ version: 2, folders: list, notes: [] });
-  assert.throws(load([folder("a", "missing")]), /saknas/);
-  assert.throws(load([folder("a", "b"), folder("b", "a")]), /cirkelreferens/);
+  assert.throws(load([folder("a", "missing")]), /parent folder is missing/);
+  assert.throws(load([folder("a", "b"), folder("b", "a")]), /circular reference/);
   assert.equal(hasFolderCycle(folders), false);
 });

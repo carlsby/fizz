@@ -224,4 +224,22 @@ export const sv: Record<string, string> = {
   "{n} words": "{n} ord",
   "1 character": "1 tecken",
   "{n} characters": "{n} tecken",
+
+  // Errors
+  "Choose a backup from Noot Next.": "Välj en säkerhetskopia från Noot Next.",
+  "The backup contains an invalid folder.": "Säkerhetskopian innehåller en ogiltig mapp.",
+  "The backup contains a subfolder whose parent folder is missing.":
+    "Säkerhetskopian innehåller en undermapp vars överordnade mapp saknas.",
+  "The folders contain a circular reference.": "Mapparna innehåller en cirkelreferens.",
+  "The backup contains an invalid note.": "Säkerhetskopian innehåller en ogiltig anteckning.",
+  "Unknown action": "Okänd åtgärd",
+  "A folder name must have 1–80 characters.": "Mappnamnet måste innehålla 1–80 tecken.",
+  "A folder cannot be inside itself or its own subfolders.":
+    "En mapp kan inte ligga i sig själv eller i sina undermappar.",
+  "The note is too large or has an invalid id.":
+    "Anteckningen är för stor eller har ett ogiltigt id.",
+  "Invalid date.": "Ogiltigt datum.",
+  "The backup is not supported or is too large.": "Säkerhetskopian stöds inte eller är för stor.",
+  "Invalid link": "Ogiltig länk",
+  "This kind of link is not supported.": "Den här länktypen stöds inte.",
 };
