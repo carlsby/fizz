@@ -10,13 +10,10 @@ import {
   ArrowDownToLine,
   ArrowLeft,
   ArrowUpDown,
-  Check,
   CheckCheck,
   ChevronDown,
   ChevronRight,
-  CircleAlert,
   CircleHelp,
-  Info,
   Clock3,
   Copy,
   FilePlus,
@@ -50,14 +47,16 @@ import RichEditor from "./RichEditor";
 import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
 import { IconButton } from "./IconButton";
-import { Modal } from "./Modal";
+import { Toast } from "./Toast";
+import type { ToastMessage } from "./Toast";
+import { ConfirmDialog } from "./dialogs/ConfirmDialog";
+import type { ConfirmAction } from "./dialogs/ConfirmDialog";
 import { FolderDialog } from "./dialogs/FolderDialog";
 import { LinkDialog } from "./dialogs/LinkDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { ShortcutsDialog } from "./dialogs/ShortcutsDialog";
 import { safeHref } from "./richtext";
 import type {
-  Backup,
   BuiltInView,
   // Folder is also an icon from lucide-react.
   Folder as FolderData,
@@ -67,7 +66,6 @@ import type {
   Snapshot,
   SortOrder,
   Theme,
-  ToastKind,
   View,
 } from "./types";
 
@@ -94,9 +92,7 @@ const inFolders = (family: Set<string>, folderId: string | null) =>
 /** The dialog that is open, and what it is about. */
 type Dialog =
   | { type: "folder"; folder?: FolderData; parent?: string; moveNote?: string }
-  | { type: "deleteFolder"; folder: FolderData }
-  | { type: "deleteNote"; note: Note }
-  | { type: "import"; imported: Backup; fileName: string }
+  | ConfirmAction
   | { type: "link"; current: string; apply: (input: string) => void }
   | { type: "settings" }
   | { type: "shortcuts" };
@@ -119,7 +115,7 @@ export default function App() {
   const [sort, setSort] = useState<SortOrder>("updated");
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState("");
-  const [toast, setToast] = useState<{ message: string; kind: ToastKind; id: number } | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
@@ -1434,23 +1430,7 @@ export default function App() {
           </div>
         )}
       </main>
-      {toast && (
-        <div
-          key={toast.id}
-          className={`toast ${toast.kind}`}
-          role={toast.kind === "error" ? "alert" : "status"}
-        >
-          {toast.kind === "error" ? (
-            <CircleAlert size={16} />
-          ) : toast.kind === "info" ? (
-            <Info size={16} />
-          ) : (
-            <Check size={16} />
-          )}
-          <span>{toast.message}</span>
-          <IconButton icon={X} label="Stäng meddelande" onClick={() => setToast(null)} />
-        </div>
-      )}
+      {toast && <Toast key={toast.id} toast={toast} onClose={() => setToast(null)} />}
       <input
         ref={fileRef}
         type="file"
@@ -1472,36 +1452,13 @@ export default function App() {
       {(dialog?.type === "deleteFolder" ||
         dialog?.type === "deleteNote" ||
         dialog?.type === "import") && (
-        <Modal
-          title={
-            dialog.type === "deleteFolder"
-              ? "Ta bort mappen?"
-              : dialog.type === "deleteNote"
-                ? "Radera anteckningen permanent?"
-                : "Importera säkerhetskopia?"
-          }
+        <ConfirmDialog
+          action={dialog}
+          folders={folders}
+          busy={busy}
+          onConfirm={confirmAction}
           onClose={() => !busy && setDialog(null)}
-        >
-          <p className="modal-description">
-            {dialog.type === "deleteFolder"
-              ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2)?.name}”` : "upp till översta nivån"}.`
-              : dialog.type === "deleteNote"
-                ? `”${dialog.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
-                : `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
-          </p>
-          <div className="modal-actions">
-            <button className="secondary-button" disabled={busy} onClick={() => setDialog(null)}>
-              Avbryt
-            </button>
-            <button
-              className={dialog.type === "import" ? "primary-button" : "danger-button"}
-              disabled={busy}
-              onClick={confirmAction}
-            >
-              {busy ? "Arbetar…" : dialog.type === "import" ? "Importera" : "Ta bort"}
-            </button>
-          </div>
-        </Modal>
+        />
       )}
       {dialog?.type === "settings" && (
         <SettingsDialog
