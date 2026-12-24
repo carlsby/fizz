@@ -77,7 +77,7 @@ export function prepareBackup(
   input: unknown,
   idFactory: (oldId: string) => string = newId,
 ): Backup {
-  if (!isBackupInput(input)) throw new Error(t("Choose a backup from Noot Next."));
+  if (!isBackupInput(input)) throw new Error(t("Choose a backup from Noot."));
   const ids = new Map<string, string>();
   const folders = input.folders.map((f): Folder => {
     if (!isBackupFolder(f) || ids.has(f.id))

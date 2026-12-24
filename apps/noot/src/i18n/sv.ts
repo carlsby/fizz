@@ -226,7 +226,7 @@ export const sv: Record<string, string> = {
   "{n} characters": "{n} tecken",
 
   // Errors
-  "Choose a backup from Noot Next.": "Välj en säkerhetskopia från Noot Next.",
+  "Choose a backup from Noot.": "Välj en säkerhetskopia från Noot.",
   "The backup contains an invalid folder.": "Säkerhetskopian innehåller en ogiltig mapp.",
   "The backup contains a subfolder whose parent folder is missing.":
     "Säkerhetskopian innehåller en undermapp vars överordnade mapp saknas.",

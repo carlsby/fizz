@@ -41,7 +41,7 @@ npm run dev -w apps/noot
 | `npm run dev:web -w apps/noot`   | Runs a browser preview at `http://127.0.0.1:1420` |
 | `npm test -w apps/noot`          | Runs the tests                                    |
 | `npm run typecheck -w apps/noot` | Checks the TypeScript types                       |
-| `cargo test -p noot-next`        | Runs the Rust tests                               |
+| `cargo test -p noot`             | Runs the Rust tests                               |
 
 The installer ends up in `target/release/bundle/nsis/` at the root. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 

@@ -122,7 +122,7 @@ export function SettingsDialog({
       <div className="settings-about">
         <img src="/noot.svg" width="28" height="28" alt="" />
         <span>
-          Noot Next <span className="muted">{version}</span>
+          Noot <span className="muted">{version}</span>
         </span>
       </div>
     </Modal>
