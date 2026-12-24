@@ -2,7 +2,7 @@
 
 # Bloop
 
-**Your everyday developer companion.** Bloop is a small, local-first Windows toolbox for DNS, your network and a few everyday developer chores. It is a sibling of [Noot](https://github.com/carlsby/noot): the same rounded-square logo and neutral design, with a teal accent.
+Bloop is a Windows app for looking up DNS records and WHOIS data, seeing which devices are on your network, and a few everyday developer chores. Everything runs on your own computer: there are no accounts and no telemetry.
 
 Built with Tauri 2, Rust, React, TypeScript, Vite, Tailwind CSS, Zustand, SQLite, Monaco and xterm.js. The interface is in English and Swedish.
 
