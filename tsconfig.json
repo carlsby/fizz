@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "scripts/**/*.ts", "tools/**/*.ts"],
+  "exclude": ["**/node_modules"]
+}
