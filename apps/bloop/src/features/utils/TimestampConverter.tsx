@@ -11,7 +11,7 @@ function parse(input: string): { date: Date; unit: string } | null {
   if (!s) return null;
   if (/^-?\d+(\.\d+)?$/.test(s)) {
     const n = Number(s);
-    const digits = s.replace(/^-/, "").split(".")[0].length;
+    const digits = (s.replace(/^-/, "").split(".")[0] ?? "").length;
     if (digits <= 11) return { date: new Date(n * 1000), unit: "seconds" };
     if (digits <= 14) return { date: new Date(n), unit: "milliseconds" };
     if (digits <= 17) return { date: new Date(n / 1000), unit: "microseconds" };
