@@ -2,7 +2,7 @@
 
 # Noot
 
-**Noot** is a quiet, local-first notes app for the desktop. Version 2 is a complete rewrite built with **Tauri 2, Rust, React and SQLite**. The interface is in Swedish.
+**Noot** is a quiet, local-first notes app for the desktop. Version 2 is a complete rewrite. The interface is in Swedish. See [Stack](#stack) for what it is built with.
 
 ![Noot in dark mode](docs/screenshot.png)
 
@@ -98,3 +98,17 @@ src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
 scripts/               Start, build and conversion scripts
 tests/                 JavaScript tests
 ```
+
+## Stack
+
+| | | Used for |
+| --- | --- | --- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" /> | **Tauri 2** | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs, opening links and the installer |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust** | Everything that touches the computer: the database, backups and exports, reading Noot 1.x data and checking links before they open |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" /> | **React** | The interface: note list, folders, editor, menus and settings |
+| <img src="https://cdn.simpleicons.org/javascript" width="20" alt="" /> | **JavaScript** | The language the interface is written in |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" /> | **Vite** | Builds the interface, with hot reload during development and the browser preview |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" /> | **SQLite** | Stores notes, folders and settings on your computer (through rusqlite) |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" /> | **react-markdown, remark-gfm** | Show the Markdown a note is stored as, including checklists and tables, in the editor |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" /> | **Turndown** | Turns what you write and paste, and notes from Noot 1.x, into Markdown |
+| <img src="https://cdn.simpleicons.org/lucide" width="20" alt="" /> | **Lucide** | The icons |
