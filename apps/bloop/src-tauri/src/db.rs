@@ -1,60 +1,42 @@
 //! Local SQLite persistence: key/value UI state, history, snippets and saved commands.
+//! The key/value state and history come from fizz-core; snippets and saved commands are Bloop's.
 
 use crate::error::{AppError, AppResult};
 use crate::util::now_ms;
+use fizz_core::{history, kv};
 use parking_lot::Mutex;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+
+/// Bloop's own tables. fizz-core adds the key/value and history tables.
+const TABLES: &str = r#"
+    CREATE TABLE IF NOT EXISTS snippets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'plaintext',
+        content TEXT NOT NULL,
+        tags TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS saved_commands (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        command TEXT NOT NULL,
+        env TEXT,
+        description TEXT NOT NULL DEFAULT '',
+        cwd TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+"#;
 
 pub struct Db(pub Mutex<Connection>);
 
 impl Db {
     pub fn open(path: &Path) -> AppResult<Self> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let conn = Connection::open(path)?;
-        conn.execute_batch(
-            r#"
-            PRAGMA journal_mode = WAL;
-            PRAGMA synchronous = NORMAL;
-            PRAGMA foreign_keys = ON;
-            CREATE TABLE IF NOT EXISTS kv (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL,
-                updated_at INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                kind TEXT NOT NULL,
-                title TEXT NOT NULL,
-                payload TEXT NOT NULL,
-                created_at INTEGER NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS history_kind_idx ON history(kind, created_at DESC);
-            CREATE TABLE IF NOT EXISTS snippets (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                language TEXT NOT NULL DEFAULT 'plaintext',
-                content TEXT NOT NULL,
-                tags TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS saved_commands (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                command TEXT NOT NULL,
-                env TEXT,
-                description TEXT NOT NULL DEFAULT '',
-                cwd TEXT,
-                created_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL
-            );
-            "#,
-        )?;
-        Ok(Db(Mutex::new(conn)))
+        Ok(Db(Mutex::new(fizz_core::store::open(path, TABLES)?)))
     }
 }
 
@@ -62,40 +44,20 @@ impl Db {
 
 #[tauri::command]
 pub fn kv_get(db: tauri::State<'_, Db>, key: String) -> AppResult<Option<String>> {
-    let conn = db.0.lock();
-    Ok(conn.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| r.get(0)).optional()?)
+    Ok(kv::get(&db.0.lock(), &key)?)
 }
 
 #[tauri::command]
 pub fn kv_set(db: tauri::State<'_, Db>, key: String, value: String) -> AppResult<()> {
-    if value.len() > 32 * 1024 * 1024 {
-        return Err(AppError::Invalid("Value is too large to store (32 MB limit).".into()));
-    }
-    db.0.lock().execute(
-        "INSERT INTO kv(key, value, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-        params![key, value, now_ms()],
-    )?;
-    Ok(())
+    Ok(kv::set(&db.0.lock(), &key, &value)?)
 }
 
 #[tauri::command]
 pub fn kv_remove(db: tauri::State<'_, Db>, key: String) -> AppResult<()> {
-    db.0.lock().execute("DELETE FROM kv WHERE key = ?1", [key])?;
-    Ok(())
+    Ok(kv::remove(&db.0.lock(), &key)?)
 }
 
 // ----- history --------------------------------------------------------------
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct HistoryEntry {
-    pub id: i64,
-    pub kind: String,
-    pub title: String,
-    pub payload: serde_json::Value,
-    pub created_at: i64,
-}
 
 #[tauri::command]
 pub fn history_add(
@@ -105,75 +67,27 @@ pub fn history_add(
     payload: serde_json::Value,
     keep: Option<u32>,
 ) -> AppResult<i64> {
-    let conn = db.0.lock();
-    // Collapse consecutive duplicates so repeated runs don't flood history.
-    let last: Option<(i64, String)> = conn
-        .query_row("SELECT id, title FROM history WHERE kind = ?1 ORDER BY id DESC LIMIT 1", [&kind], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
-        .optional()?;
-    let id = if let Some((id, t)) = last.filter(|(_, t)| *t == title) {
-        let _ = t;
-        conn.execute(
-            "UPDATE history SET payload = ?1, created_at = ?2 WHERE id = ?3",
-            params![payload.to_string(), now_ms(), id],
-        )?;
-        id
-    } else {
-        conn.execute(
-            "INSERT INTO history(kind, title, payload, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![kind, title, payload.to_string(), now_ms()],
-        )?;
-        conn.last_insert_rowid()
-    };
-    let keep = keep.unwrap_or(500).max(1);
-    conn.execute(
-        "DELETE FROM history WHERE kind = ?1 AND id NOT IN (SELECT id FROM history WHERE kind = ?1 ORDER BY id DESC LIMIT ?2)",
-        params![kind, keep],
-    )?;
-    Ok(id)
+    Ok(history::add(&db.0.lock(), &kind, &title, &payload, keep)?)
 }
 
 #[tauri::command]
-pub fn history_list(db: tauri::State<'_, Db>, kind: Option<String>, limit: Option<u32>) -> AppResult<Vec<HistoryEntry>> {
-    let conn = db.0.lock();
-    let limit = limit.unwrap_or(200).min(5000);
-    let mut stmt = conn.prepare(
-        "SELECT id, kind, title, payload, created_at FROM history
-         WHERE (?1 IS NULL OR kind = ?1) ORDER BY created_at DESC, id DESC LIMIT ?2",
-    )?;
-    let rows = stmt
-        .query_map(params![kind, limit], |r| {
-            let payload: String = r.get(3)?;
-            Ok(HistoryEntry {
-                id: r.get(0)?,
-                kind: r.get(1)?,
-                title: r.get(2)?,
-                payload: serde_json::from_str(&payload).unwrap_or(serde_json::Value::Null),
-                created_at: r.get(4)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(rows)
+pub fn history_list(db: tauri::State<'_, Db>, kind: Option<String>, limit: Option<u32>) -> AppResult<Vec<history::Entry>> {
+    Ok(history::list(&db.0.lock(), kind.as_deref(), limit)?)
 }
 
 #[tauri::command]
 pub fn history_delete(db: tauri::State<'_, Db>, id: i64) -> AppResult<()> {
-    db.0.lock().execute("DELETE FROM history WHERE id = ?1", [id])?;
-    Ok(())
+    Ok(history::delete(&db.0.lock(), id)?)
 }
 
 #[tauri::command]
 pub fn history_clear(db: tauri::State<'_, Db>, kind: Option<String>) -> AppResult<usize> {
-    Ok(db.0.lock().execute("DELETE FROM history WHERE (?1 IS NULL OR kind = ?1)", params![kind])?)
+    Ok(history::clear(&db.0.lock(), kind.as_deref())?)
 }
 
 #[tauri::command]
 pub fn history_stats(db: tauri::State<'_, Db>) -> AppResult<Vec<(String, i64)>> {
-    let conn = db.0.lock();
-    let mut stmt = conn.prepare("SELECT kind, COUNT(*) FROM history GROUP BY kind ORDER BY kind")?;
-    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<Vec<_>, _>>()?;
-    Ok(rows)
+    Ok(history::stats(&db.0.lock())?)
 }
 
 // ----- snippets -------------------------------------------------------------

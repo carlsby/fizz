@@ -76,5 +76,15 @@ impl From<serde_json::Error> for AppError {
     }
 }
 
+impl From<fizz_core::Error> for AppError {
+    fn from(e: fizz_core::Error) -> Self {
+        match e {
+            fizz_core::Error::Invalid(message) => AppError::Invalid(message),
+            fizz_core::Error::Io(e) => AppError::Io(e),
+            fizz_core::Error::Db(e) => AppError::Db(e),
+        }
+    }
+}
+
 pub type AppResult<T> = Result<T, AppError>;
 
