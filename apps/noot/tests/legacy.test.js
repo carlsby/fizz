@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readNeDB, convertLegacy, onlyNewLegacy, prepareLegacyImport } from "../src/legacy.js";
 test("NeDB replays updates and deletes", () => {
