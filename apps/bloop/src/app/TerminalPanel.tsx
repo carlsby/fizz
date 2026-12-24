@@ -375,6 +375,7 @@ export function TerminalPanel() {
                 useTerminals.setState((st) => {
                   const next = [...st.sessions];
                   const [moved] = next.splice(from, 1);
+                  if (!moved) return st;
                   next.splice(i, 0, moved);
                   return { sessions: next };
                 });
