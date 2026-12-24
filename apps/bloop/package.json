@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "tauri dev",
     "dev:web": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tauri build",
+    "build:web": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "tauri": "tauri"
