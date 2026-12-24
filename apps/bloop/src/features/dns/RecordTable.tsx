@@ -1,4 +1,4 @@
-import { CopyButton } from "@/components/ui";
+import { CopyButton } from "@fizz/ui";
 import type { DnsRecord } from "@/lib/ipc";
 import { formatTtl } from "@/lib/utils";
 import { t } from "@/i18n";

@@ -9,7 +9,7 @@ import {
   type PasswordOptions,
 } from "./passwords";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, Segmented } from "@/components/ui";
+import { CopyButton, Segmented } from "@fizz/ui";
 import { useTabState } from "@/hooks/useTabState";
 import { cn } from "@/lib/utils";
 import type { ToolProps } from "@/tools/registry";

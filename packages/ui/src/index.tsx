@@ -1,8 +1,8 @@
 import { AlertTriangle, Check, Copy, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cn, copyText } from "@/lib/utils";
-import { toast } from "@/stores/toast";
-import { t } from "@/i18n";
+import { cn, copyText } from "./utils";
+import { toast } from "./toast";
+import { t } from "./text";
 
 export function Segmented<T extends string>({
   value,
@@ -345,3 +345,8 @@ export function StatusDot({ tone }: { tone: "ok" | "warn" | "danger" | "idle" | 
     />
   );
 }
+
+export { Toasts } from "./Toasts";
+export { toast, useToasts, type Toast } from "./toast";
+export { setTranslator } from "./text";
+export { cn, copyText, uid } from "./utils";

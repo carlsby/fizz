@@ -1,7 +1,7 @@
 import { Globe2, RefreshCw, Wifi } from "lucide-react";
 import { useState } from "react";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, EmptyState, ErrorBanner, Notice, Spinner } from "@/components/ui";
+import { CopyButton, EmptyState, ErrorBanner, Notice, Spinner } from "@fizz/ui";
 import { useTabState } from "@/hooks/useTabState";
 import { errorMessage, netApi, type PublicIp as PublicIpResult } from "@/lib/ipc";
 import { useWorkspace } from "@/stores/workspace";

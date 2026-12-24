@@ -11,7 +11,7 @@ import {
 } from "./resolvers";
 import { HistoryButton, WithHistory } from "@/components/HistoryPanel";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, EmptyState, ErrorBanner, Segmented, Spinner } from "@/components/ui";
+import { CopyButton, EmptyState, ErrorBanner, Segmented, Spinner } from "@fizz/ui";
 import { useHistory } from "@/hooks/useHistory";
 import { useTabState } from "@/hooks/useTabState";
 import { dnsApi, errorMessage, type DnsRecord, type ExecEnv } from "@/lib/ipc";

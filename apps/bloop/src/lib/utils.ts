@@ -1,9 +1,7 @@
 import type { ExecEnv } from "./ipc";
 import { locale, t } from "@/i18n";
 
-export function cn(...parts: (string | false | null | undefined)[]) {
-  return parts.filter(Boolean).join(" ");
-}
+export { cn, copyText, uid } from "@fizz/ui";
 
 export function envLabel(env: ExecEnv): string {
   switch (env.kind) {
@@ -79,10 +77,6 @@ export function relativeTime(ts: number): string {
   return new Date(ts).toLocaleDateString(locale());
 }
 
-export async function copyText(text: string) {
-  await navigator.clipboard.writeText(text);
-}
-
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
   let t: ReturnType<typeof setTimeout> | undefined;
   const d = (...a: A) => {
@@ -94,10 +88,6 @@ export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number)
     fn(...a);
   };
   return d;
-}
-
-export function uid(prefix = "") {
-  return prefix + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 }
 
 /** Picks black or white text for a background color. */

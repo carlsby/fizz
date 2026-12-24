@@ -3,7 +3,7 @@ import type * as Monaco from "monaco-editor";
 import { useEffect, useRef } from "react";
 import "@/lib/monaco";
 import { useSettings } from "@/stores/settings";
-import { Spinner } from "./ui";
+import { Spinner } from "@fizz/ui";
 
 export type EditorMarker = { line: number; column: number; message: string };
 

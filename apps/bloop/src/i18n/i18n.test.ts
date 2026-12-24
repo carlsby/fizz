@@ -6,9 +6,15 @@ import { SECTIONS } from "@/features/settings/sections";
 import { ACCENTS, SHORTCUT_LABELS } from "@/stores/settings";
 import { RESOLVERS } from "@/features/dns/resolvers";
 
-// Every app source file as text (tests excluded).
+// Every app source file as text (tests excluded), and the shared components it uses.
 const SOURCES = import.meta.glob(
-  ["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts", "!../**/*.test.tsx"],
+  [
+    "../**/*.ts",
+    "../**/*.tsx",
+    "../../../../packages/ui/src/**/*.tsx",
+    "!../**/*.test.ts",
+    "!../**/*.test.tsx",
+  ],
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 

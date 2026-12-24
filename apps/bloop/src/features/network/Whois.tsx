@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { daysUntil, parseWhois } from "./whoisParse";
 import { HistoryButton, WithHistory } from "@/components/HistoryPanel";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, EmptyState, ErrorBanner, Spinner } from "@/components/ui";
+import { CopyButton, EmptyState, ErrorBanner, Spinner } from "@fizz/ui";
 import { useHistory } from "@/hooks/useHistory";
 import { useTabState } from "@/hooks/useTabState";
 import { errorMessage, netApi, type WhoisHop } from "@/lib/ipc";

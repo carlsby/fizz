@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { uid } from "@/lib/utils";
+import { uid } from "./utils";
 
 export interface Toast {
   id: string;

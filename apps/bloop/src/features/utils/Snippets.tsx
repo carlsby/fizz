@@ -2,11 +2,11 @@ import { Code2, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Editor } from "@/components/Editor";
 import { ToolHeader } from "@/components/ToolHeader";
-import { CopyButton, EmptyState } from "@/components/ui";
+import { CopyButton, EmptyState } from "@fizz/ui";
 import { useTabState } from "@/hooks/useTabState";
 import { dbApi, errorMessage, type Snippet } from "@/lib/ipc";
 import { cn, debounce, relativeTime } from "@/lib/utils";
-import { toast } from "@/stores/toast";
+import { toast } from "@fizz/ui";
 import type { ToolProps } from "@/tools/registry";
 import { t } from "@/i18n";
 
