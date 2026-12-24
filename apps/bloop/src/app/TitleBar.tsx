@@ -71,7 +71,7 @@ export function TitleBar({ onPalette }: { onPalette: () => void }) {
           </button>
           <button
             className="no-drag grid h-full w-[44px] place-items-center text-muted hover:bg-hover hover:text-text"
-            title={maximized ? "Restore" : "Maximize"}
+            title={maximized ? t("Restore") : t("Maximize")}
             onClick={() => win.toggleMaximize()}
           >
             {maximized ? <Copy size={12} className="-scale-x-100" /> : <Square size={12} />}

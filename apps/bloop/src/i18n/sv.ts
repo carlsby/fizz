@@ -86,6 +86,8 @@ export const sv: Record<string, string> = {
   Favorites: "Favoriter",
   "1 result": "1 träff",
   "{n} results": "{n} träffar",
+  Restore: "Återställ",
+  Maximize: "Maximera",
   "Collapse sidebar": "Fäll ihop sidopanelen",
   "Expand sidebar": "Fäll ut sidopanelen",
   "Add to favorites": "Lägg till i favoriter",

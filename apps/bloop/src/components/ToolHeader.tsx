@@ -22,7 +22,7 @@ export function ToolHeader({ toolId, children }: { toolId: string; children?: Re
       </span>
       <button
         className={cn("icon-btn h-6 w-6", fav && "is-on")}
-        title={fav ? "Remove from favorites" : "Add to favorites"}
+        title={fav ? t("Remove from favorites") : t("Add to favorites")}
         onClick={() => toggleFavorite(toolId)}
       >
         <Star size={13} fill={fav ? "currentColor" : "none"} />

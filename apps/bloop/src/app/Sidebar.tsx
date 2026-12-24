@@ -54,7 +54,7 @@ export function Sidebar() {
                 setFilter("");
               }
             }}
-            placeholder="Filter tools"
+            placeholder={t("Filter tools")}
             className="min-w-0 flex-1 bg-transparent text-[12.5px] text-text outline-none placeholder:text-subtle"
           />
           {filter && (
@@ -67,7 +67,9 @@ export function Sidebar() {
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3">
         {filtered ? (
-          <Group title={filtered.length === 1 ? "1 result" : `${filtered.length} results`}>
+          <Group
+            title={filtered.length === 1 ? t("1 result") : t("{n} results", { n: filtered.length })}
+          >
             {filtered.map((t) => (
               <Item key={t.id} tool={t} active={t.id === activeToolId} />
             ))}
@@ -75,7 +77,7 @@ export function Sidebar() {
         ) : (
           <>
             {showFav && favorites.length > 0 && (
-              <Group title="Favorites" icon={<Star size={11} />}>
+              <Group title={t("Favorites")} icon={<Star size={11} />}>
                 {favorites.map((t) => (
                   <Item key={t.id} tool={t} active={t.id === activeToolId} />
                 ))}
