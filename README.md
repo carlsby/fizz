@@ -10,10 +10,10 @@ The interfaces are in English and Swedish. See [Stack](#stack) for what they are
 
 ## Apps
 
-| | App | What it does |
-| --- | --- | --- |
-| <img src="apps/noot/public/noot.svg" width="32" alt="" /> | **Noot** | A quiet, local-first notes app with folders, checklists and Markdown. |
-| <img src="apps/bloop/public/bloop.svg" width="32" alt="" /> | **Bloop** | DNS and WHOIS lookups, network devices, a terminal and everyday developer tools. |
+|                                                             | App       | What it does                                                                                                                                |
+| ----------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="apps/noot/public/noot.svg" width="32" alt="" />   | **Noot**  | A quiet, local-first notes app with folders, checklists and Markdown.                                                                       |
+| <img src="apps/bloop/public/bloop.svg" width="32" alt="" /> | **Bloop** | DNS and WHOIS lookups, network devices, a terminal and everyday developer tools.                                                            |
 | <img src="apps/ploof/public/ploof.svg" width="32" alt="" /> | **Ploof** | Frees up disk space: temp files, caches, developer leftovers, unused programs and games, with a quarantine you can empty whenever you like. |
 
 Each app has its own README in `apps/<name>/`.
@@ -142,16 +142,16 @@ Issues and pull requests are welcome. Label issues with the app they concern (`n
 
 ## Stack
 
-| | | Used for |
-| --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" /> | **Tauri 2** | Turns each web interface into a Windows app: windows, the bridge to Rust, signed updates and the installers |
-| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust** | Everything that touches the computer, the disk and the network, in a shared Cargo workspace |
-| <img src="https://cdn.simpleicons.org/react" width="20" alt="" /> | **React** | Every interface, with a shared shell and components |
-| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" /> | **TypeScript** | The language every interface is written in, in strict mode |
-| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" /> | **Vite** | Builds the interfaces, with hot reload during development |
-| <img src="https://cdn.simpleicons.org/tailwindcss" width="20" alt="" /> | **Tailwind CSS** | Styling through a shared preset, light and dark theme |
-| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" /> | **SQLite** | Each app's settings and data, stored on your computer |
-| <img src="https://cdn.simpleicons.org/githubactions" width="20" alt="" /> | **GitHub Actions** | Builds, tests, releases, checksums and attestations |
+|                                                                           |                    | Used for                                                                                                    |
+| ------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" />         | **Tauri 2**        | Turns each web interface into a Windows app: windows, the bridge to Rust, signed updates and the installers |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" />   | **Rust**           | Everything that touches the computer, the disk and the network, in a shared Cargo workspace                 |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" />         | **React**          | Every interface, with a shared shell and components                                                         |
+| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" />    | **TypeScript**     | The language every interface is written in, in strict mode                                                  |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" />          | **Vite**           | Builds the interfaces, with hot reload during development                                                   |
+| <img src="https://cdn.simpleicons.org/tailwindcss" width="20" alt="" />   | **Tailwind CSS**   | Styling through a shared preset, light and dark theme                                                       |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" />        | **SQLite**         | Each app's settings and data, stored on your computer                                                       |
+| <img src="https://cdn.simpleicons.org/githubactions" width="20" alt="" /> | **GitHub Actions** | Builds, tests, releases, checksums and attestations                                                         |
 
 ## License
 
