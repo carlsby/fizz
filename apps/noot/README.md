@@ -66,7 +66,11 @@ You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
 ## Your data
 
-Notes are saved in `%APPDATA%\se.carlsby.noot.next\noot.sqlite3` on Windows. Use **Inställningar → Exportera säkerhetskopia** for a portable backup.
+Notes are saved in `%APPDATA%\se.carlsby.noot\noot.sqlite3` on Windows. Use **Settings → Export backup** for a portable backup.
+
+### Upgrading from Noot Next
+
+Noot used to be called Noot Next. Installing Noot removes Noot Next, and on its first start Noot copies the notes, folders and settings over. The old data is kept in `%APPDATA%\se.carlsby.noot.next.old\` and is never deleted automatically. If both folders already have notes, Noot leaves the old one alone.
 
 ## Security
 
