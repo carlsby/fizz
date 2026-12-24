@@ -7,7 +7,6 @@ use std::path::Path;
 use std::sync::Mutex;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_opener::OpenerExt;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Folder {
@@ -407,13 +406,7 @@ fn read_legacy_noot(app: tauri::AppHandle) -> Result<Option<HashMap<String, Stri
 
 #[tauri::command]
 fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    let parsed = tauri::Url::parse(&url).map_err(|_| "Invalid link".to_string())?;
-    if !matches!(parsed.scheme(), "https" | "http" | "mailto") {
-        return Err("This kind of link is not supported.".into());
-    }
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| e.to_string())
+    fizz_shell::links::open(&app, &url).map_err(|e| e.to_string())
 }
 
 /// Brings the notes and settings along from Noot Next, which used another identifier. Runs before

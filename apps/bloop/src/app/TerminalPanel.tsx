@@ -1,7 +1,6 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal } from "@xterm/xterm";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   ChevronDown,
   GitBranch,
@@ -174,7 +173,7 @@ function TerminalView({ session, visible }: { session: Session; visible: boolean
     term.loadAddon(fit);
     term.loadAddon(
       new WebLinksAddon((_e, uri) => {
-        openUrl(uri).catch(() => {});
+        toolsApi.openLink(uri).catch(() => {});
       }),
     );
     term.open(host.current!);

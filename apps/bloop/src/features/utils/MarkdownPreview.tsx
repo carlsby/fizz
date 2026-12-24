@@ -2,12 +2,12 @@ import DOMPurify from "dompurify";
 import { Download, FileUp } from "lucide-react";
 import { marked } from "marked";
 import { useMemo } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { Editor } from "@/components/Editor";
 import { ToolHeader } from "@/components/ToolHeader";
 import { CopyButton, SplitPane } from "@/components/ui";
 import { useTabState } from "@/hooks/useTabState";
 import { exportTextFile, importTextFile } from "@/lib/files";
+import { toolsApi } from "@/lib/ipc";
 import type { ToolProps } from "@/tools/registry";
 import { t } from "@/i18n";
 
@@ -87,7 +87,7 @@ export default function MarkdownPreview({ tabId }: ToolProps) {
                   const a = (e.target as HTMLElement).closest("a");
                   if (a?.href) {
                     e.preventDefault();
-                    openUrl(a.href).catch(() => {});
+                    toolsApi.openLink(a.href).catch(() => {});
                   }
                 }}
                 dangerouslySetInnerHTML={{ __html: html }}

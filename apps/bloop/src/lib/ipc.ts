@@ -272,5 +272,7 @@ export const toolsApi = {
   writeText: (path: string, content: string) => call<void>("file_write_text", { path, content }),
   appInfo: () => call<AppInfo>("app_info"),
   openDataDir: () => call<void>("open_data_dir"),
+  /** Opens an http, https or mailto link; other links are refused. */
+  openLink: (url: string) => call<void>("open_link", { url }),
   terminalFontHint: () => call<string | null>("terminal_font_hint"),
 };

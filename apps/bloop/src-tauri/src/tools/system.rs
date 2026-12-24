@@ -31,6 +31,15 @@ pub fn open_data_dir(app: tauri::AppHandle) -> crate::error::AppResult<()> {
     Ok(())
 }
 
+/// Opens a web or mail link from the terminal or a document. Other kinds of links are refused.
+#[tauri::command]
+pub fn open_link(app: tauri::AppHandle, url: String) -> crate::error::AppResult<()> {
+    fizz_shell::links::open(&app, &url).map_err(|e| match e {
+        fizz_shell::links::LinkError::Open(message) => crate::error::AppError::Other(message),
+        e => crate::error::AppError::Invalid(e.to_string()),
+    })
+}
+
 /// The font Windows Terminal uses (often a Nerd Font for oh-my-posh/starship prompts), so Bloop's
 /// terminal can render the same prompt glyphs without extra setup.
 #[tauri::command]

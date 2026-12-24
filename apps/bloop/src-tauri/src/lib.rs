@@ -68,6 +68,7 @@ pub fn run() {
             tools::files::file_write_text,
             tools::system::app_info,
             tools::system::open_data_dir,
+            tools::system::open_link,
             tools::system::terminal_font_hint,
         ])
         .run(tauri::generate_context!())

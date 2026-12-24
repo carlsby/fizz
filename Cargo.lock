@@ -312,6 +312,7 @@ dependencies = [
  "chrono",
  "dns-lookup",
  "fizz-core",
+ "fizz-shell",
  "hickory-proto",
  "hickory-resolver",
  "ipnet",
@@ -1098,6 +1099,15 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "fizz-shell"
+version = "0.1.0"
+dependencies = [
+ "tauri",
+ "tauri-plugin-opener",
  "thiserror 2.0.24",
 ]
 
@@ -2418,6 +2428,7 @@ dependencies = [
 name = "noot"
 version = "2.1.1"
 dependencies = [
+ "fizz-shell",
  "rusqlite",
  "serde",
  "serde_json",

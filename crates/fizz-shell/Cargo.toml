@@ -1,0 +1,13 @@
+[package]
+name = "fizz-shell"
+version = "0.1.0"
+description = "Shared Tauri helpers for the Fizz apps"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+thiserror.workspace = true
