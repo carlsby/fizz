@@ -235,6 +235,64 @@ pub fn size(conn: &Connection) -> Result<u64> {
     )?)
 }
 
+/// One clean in the log, with its items.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanRecord {
+    pub id: i64,
+    pub category: String,
+    pub started_at: i64,
+    pub items: Vec<ItemRecord>,
+}
+
+/// One path in a clean.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemRecord {
+    pub id: i64,
+    pub original_path: String,
+    pub bytes: u64,
+    /// quarantined, restored, emptied, deleted or skipped
+    pub state: String,
+    pub reason: Option<String>,
+    pub changed_at: i64,
+}
+
+/// The newest cleans, newest first, with their items.
+pub fn cleans(conn: &Connection, limit: u32) -> Result<Vec<CleanRecord>> {
+    let mut stmt =
+        conn.prepare("SELECT id, category, started_at FROM cleans ORDER BY id DESC LIMIT ?1")?;
+    let mut cleans: Vec<CleanRecord> = stmt
+        .query_map([limit], |r| {
+            Ok(CleanRecord {
+                id: r.get(0)?,
+                category: r.get(1)?,
+                started_at: r.get(2)?,
+                items: Vec::new(),
+            })
+        })?
+        .collect::<std::result::Result<_, _>>()?;
+    let mut items = conn.prepare(
+        "SELECT id, original_path, bytes, state, reason, changed_at FROM clean_items
+         WHERE clean_id = ?1 ORDER BY bytes DESC, id",
+    )?;
+    for clean in &mut cleans {
+        clean.items = items
+            .query_map([clean.id], |r| {
+                Ok(ItemRecord {
+                    id: r.get(0)?,
+                    original_path: r.get(1)?,
+                    bytes: r.get(2)?,
+                    state: r.get(3)?,
+                    reason: r.get(4)?,
+                    changed_at: r.get(5)?,
+                })
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+    }
+    Ok(cleans)
+}
+
 /// The size of a file, or of a folder and everything in it. Links are counted as links, not as
 /// what they point to.
 pub fn size_of(path: &Path) -> u64 {
@@ -624,6 +682,23 @@ mod tests {
         assert_eq!(expire(&s.conn, Keep::UpTo(2), now_ms()).unwrap(), 6);
         assert_eq!(size(&s.conn).unwrap(), 1);
         assert_eq!(expire(&s.conn, Keep::UpTo(2), now_ms()).unwrap(), 0);
+    }
+
+    #[test]
+    fn lists_cleans_newest_first_with_their_items() {
+        let s = Setup::new();
+        let first = s.clean(&["scan/a.tmp", "outside/keep.txt"], false);
+        let second = s.clean(&["scan/cache"], true);
+        let listed = cleans(&s.conn, 10).unwrap();
+        assert_eq!(
+            listed.iter().map(|c| c.id).collect::<Vec<_>>(),
+            [second.clean_id, first.clean_id]
+        );
+        let states: Vec<&str> = listed[1].items.iter().map(|i| i.state.as_str()).collect();
+        assert_eq!(states, ["quarantined", "skipped"]);
+        assert_eq!(listed[1].items[1].reason.as_deref(), Some("outside"));
+        assert_eq!(listed[0].items[0].state, "deleted");
+        assert_eq!(cleans(&s.conn, 1).unwrap().len(), 1);
     }
 
     #[test]

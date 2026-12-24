@@ -8,15 +8,28 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-# Only the library for now. The Tauri app is added on top of it.
 [lib]
 name = "ploof_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
 
 [dependencies]
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-window-state.workspace = true
 fizz-core = { path = "../../../crates/fizz-core" }
+fizz-shell = { path = "../../../crates/fizz-shell" }
+parking_lot.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 tempfile = "3"

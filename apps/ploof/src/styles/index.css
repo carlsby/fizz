@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@fizz/theme/theme.css";
+@import "@fizz/ui/styles.css";
+@source "../../../../packages/ui/src";
+
+/* Ploof's accent: a little darker than the logo's orange, so white text on it is readable. */
+:root {
+  --accent: #c94f27;
+}
+:root[data-theme="dark"] {
+  --accent: #f08a62;
+}
