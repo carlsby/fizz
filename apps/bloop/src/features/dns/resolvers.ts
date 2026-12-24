@@ -21,7 +21,7 @@ export interface ResolverDef {
   note?: string;
 }
 
-export const RESOLVERS: ResolverDef[] = [
+export const RESOLVERS: [ResolverDef, ...ResolverDef[]] = [
   {
     id: "system",
     label: "System default",
@@ -79,7 +79,7 @@ export function parseNslookup(raw: string, type: string, name: string): DnsRecor
     for (const line of answer.split("\n")) {
       const m = line.match(/=\s*(.+)$/);
       if (!m) continue;
-      const v = m[1].trim();
+      const v = (m[1] ?? "").trim();
       if (type === "MX") {
         const pref = line.match(/=\s*(\d+)\s*,/);
         const ex = line.match(/=\s*([^\s,=]+)\s*$/);

@@ -84,6 +84,7 @@ export const useWorkspace = create<WorkspaceState>()(
           if (idx < 0) return s;
           const tabs = s.tabs.filter((t) => t.id !== id);
           const closed = s.tabs[idx];
+          if (!closed) return s;
           let activeTabId = s.activeTabId;
           if (activeTabId === id) activeTabId = tabs[Math.min(idx, tabs.length - 1)]?.id ?? null;
           const tabState = { ...s.tabState };
@@ -113,12 +114,14 @@ export const useWorkspace = create<WorkspaceState>()(
           if (!s.tabs.length) return s;
           const idx = s.tabs.findIndex((t) => t.id === s.activeTabId);
           const next = (idx + dir + s.tabs.length) % s.tabs.length;
-          return { activeTabId: s.tabs[next].id };
+          const tab = s.tabs[next];
+          return tab ? { activeTabId: tab.id } : s;
         }),
       moveTab: (from, to) =>
         set((s) => {
           const tabs = [...s.tabs];
           const [t] = tabs.splice(from, 1);
+          if (!t) return s;
           tabs.splice(to, 0, t);
           return { tabs };
         }),

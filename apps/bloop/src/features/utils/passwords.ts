@@ -25,7 +25,8 @@ export function randomInt(max: number): number {
   const buf = new Uint32Array(1);
   for (;;) {
     crypto.getRandomValues(buf);
-    if (buf[0] < limit) return buf[0] % max;
+    const value = buf[0] ?? 0;
+    if (value < limit) return value % max;
   }
 }
 

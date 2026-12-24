@@ -163,7 +163,7 @@ export default function DnsLookup({ tabId }: ToolProps) {
           custom: cus,
           method: m,
           env: "windows",
-          status: out.length === 1 ? out[0].status : `${count} records`,
+          status: out.length === 1 && out[0] ? out[0].status : `${count} records`,
           count,
           ms: Math.max(...out.map((r) => r.durationMs)),
         });
@@ -202,34 +202,35 @@ export default function DnsLookup({ tabId }: ToolProps) {
 
   const allRecords = results.flatMap((r) => r.records);
   const raw = results.map((r) => (r.command ? `$ ${r.command}\n` : "") + r.raw).join("\n\n");
+  const first = results[0];
 
   const main = (
     <div className="flex min-h-0 flex-1 flex-col">
       {error && <ErrorBanner message={error} onClose={() => setError(null)} />}
-      {results.length > 0 && (
+      {first && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
           <span className="badge badge-accent">
-            {results[0].method === "native" ? "Native resolver" : results[0].method}
+            {first.method === "native" ? "Native resolver" : first.method}
           </span>
           <span className="badge" title={t("Where the query ran")}>
-            {results[0].method === "native" ? t("Bloop native resolver") : results[0].environment}
+            {first.method === "native" ? t("Bloop native resolver") : first.environment}
           </span>
-          <span className="badge" title={results[0].servers.join(", ")}>
-            {t(results[0].resolver)}
-            {results[0].servers.length ? ` · ${results[0].servers[0]}` : ""}
+          <span className="badge" title={first.servers.join(", ")}>
+            {t(first.resolver)}
+            {first.servers.length ? ` · ${first.servers[0]}` : ""}
           </span>
           {results.length === 1 && (
             <span
               className={cn(
                 "badge",
-                results[0].status === "NOERROR"
+                first.status === "NOERROR"
                   ? "badge-ok"
-                  : results[0].status === "NXDOMAIN"
+                  : first.status === "NXDOMAIN"
                     ? "badge-danger"
                     : "badge-warn",
               )}
             >
-              {results[0].status}
+              {first.status}
             </span>
           )}
           <span className="badge">{formatMs(Math.max(...results.map((r) => r.durationMs)))}</span>
