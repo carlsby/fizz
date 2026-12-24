@@ -23,24 +23,26 @@
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) and [Rust](https://rustup.rs) (stable). On Windows you also need the Visual Studio C++ Build Tools, the Windows SDK and WebView2.
+You need [Node.js](https://nodejs.org) 24 or later and [Rust](https://rustup.rs) (stable). On Windows you also need the Visual Studio C++ Build Tools, the Windows SDK and WebView2.
+
+Noot lives in the [Fizz](../../README.md) repository. Run the commands from its root.
 
 ```bash
-git clone https://github.com/carlsby/noot.git
-cd noot
+git clone https://github.com/carlsby/fizz.git
+cd fizz
 npm install
-npm run desktop
+npm run dev -w apps/noot
 ```
 
-| Command                 | What it does                                      |
-| ----------------------- | ------------------------------------------------- |
-| `npm run desktop`       | Runs the desktop app in development mode          |
-| `npm run desktop:build` | Builds the Windows installer                      |
-| `npm run dev`           | Runs a browser preview at `http://127.0.0.1:1420` |
-| `npm test`              | Runs the JavaScript tests                         |
-| `npm run test:rust`     | Runs the Rust tests                               |
+| Command                        | What it does                                      |
+| ------------------------------ | ------------------------------------------------- |
+| `npm run dev -w apps/noot`     | Runs the desktop app in development mode          |
+| `npm run build -w apps/noot`   | Builds the Windows installer                      |
+| `npm run dev:web -w apps/noot` | Runs a browser preview at `http://127.0.0.1:1420` |
+| `npm test -w apps/noot`        | Runs the JavaScript tests                         |
+| `cargo test -p noot-next`      | Runs the Rust tests                               |
 
-The installer ends up in `src-tauri/target/release/bundle/nsis/`. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
+The installer ends up in `target/release/bundle/nsis/` at the root. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 
 ## Keyboard shortcuts
 
