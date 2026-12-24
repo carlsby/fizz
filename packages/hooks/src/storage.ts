@@ -1,5 +1,5 @@
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import { dbApi } from "./ipc";
+import { kv } from "./ipc";
 
 /**
  * Zustand persist storage backed by the SQLite key/value table.
@@ -13,9 +13,7 @@ const pending = new Map<
 const DELAY = 400;
 
 function write(key: string, value: StorageValue<unknown>) {
-  return dbApi
-    .kvSet(key, JSON.stringify(value))
-    .catch((e) => console.error("persist failed", key, e));
+  return kv.set(key, JSON.stringify(value)).catch((e) => console.error("persist failed", key, e));
 }
 
 export function sqliteStorage<S>(): PersistStorage<S> {
@@ -24,7 +22,7 @@ export function sqliteStorage<S>(): PersistStorage<S> {
       const p = pending.get(key);
       if (p) return p.value as StorageValue<S>;
       try {
-        const raw = await dbApi.kvGet(key);
+        const raw = await kv.get(key);
         return raw ? (JSON.parse(raw) as StorageValue<S>) : null;
       } catch (e) {
         console.error("load failed", key, e);
@@ -48,7 +46,7 @@ export function sqliteStorage<S>(): PersistStorage<S> {
         clearTimeout(p.timer);
         pending.delete(key);
       }
-      await dbApi.kvRemove(key);
+      await kv.remove(key);
     },
   };
 }

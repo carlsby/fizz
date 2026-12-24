@@ -2,7 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, PanelLeft, Search, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
-import { flushStorage } from "@/lib/storage";
+import { flushStorage } from "@fizz/hooks";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 import { t } from "@/i18n";

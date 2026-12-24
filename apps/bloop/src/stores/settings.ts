@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { sqliteStorage } from "@/lib/storage";
+import { sqliteStorage } from "@fizz/hooks";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type ShortcutAction =
