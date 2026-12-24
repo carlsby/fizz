@@ -32,32 +32,32 @@ npm install
 npm run desktop
 ```
 
-| Command | What it does |
-| --- | --- |
-| `npm run desktop` | Runs the desktop app in development mode |
-| `npm run desktop:build` | Builds the Windows installer |
-| `npm run dev` | Runs a browser preview at `http://127.0.0.1:1420` |
-| `npm test` | Runs the JavaScript tests |
-| `npm run test:rust` | Runs the Rust tests |
+| Command                 | What it does                                      |
+| ----------------------- | ------------------------------------------------- |
+| `npm run desktop`       | Runs the desktop app in development mode          |
+| `npm run desktop:build` | Builds the Windows installer                      |
+| `npm run dev`           | Runs a browser preview at `http://127.0.0.1:1420` |
+| `npm test`              | Runs the JavaScript tests                         |
+| `npm run test:rust`     | Runs the Rust tests                               |
 
 The installer ends up in `src-tauri/target/release/bundle/nsis/`. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl+N` / `Ctrl+K` / `Ctrl+S` | New note / search / save now |
-| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Bold / italic / underline |
-| `Ctrl+Shift+X` | Strikethrough |
-| `Ctrl+Space` | Clear formatting |
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Heading 1–3 |
-| `Ctrl+0` | Body text |
-| `Ctrl+Shift+7` / `8` / `9` | Numbered list / bullet list / checklist |
-| `Ctrl+Enter` | Check off a checklist item |
-| `Tab` / `Shift+Tab` | Indent / outdent a list item |
-| `Ctrl+L` | Add or edit a link |
-| `Ctrl+Shift+V` | Paste without formatting |
-| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+| Shortcut                       | Action                                  |
+| ------------------------------ | --------------------------------------- |
+| `Ctrl+N` / `Ctrl+K` / `Ctrl+S` | New note / search / save now            |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Bold / italic / underline               |
+| `Ctrl+Shift+X`                 | Strikethrough                           |
+| `Ctrl+Space`                   | Clear formatting                        |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Heading 1–3                             |
+| `Ctrl+0`                       | Body text                               |
+| `Ctrl+Shift+7` / `8` / `9`     | Numbered list / bullet list / checklist |
+| `Ctrl+Enter`                   | Check off a checklist item              |
+| `Tab` / `Shift+Tab`            | Indent / outdent a list item            |
+| `Ctrl+L`                       | Add or edit a link                      |
+| `Ctrl+Shift+V`                 | Paste without formatting                |
+| `Ctrl+Z` / `Ctrl+Y`            | Undo / redo                             |
 
 You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
@@ -101,14 +101,14 @@ tests/                 JavaScript tests
 
 ## Stack
 
-| | | Used for |
-| --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" /> | **Tauri 2** | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs, opening links and the installer |
-| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust** | Everything that touches the computer: the database, backups and exports, reading Noot 1.x data and checking links before they open |
-| <img src="https://cdn.simpleicons.org/react" width="20" alt="" /> | **React** | The interface: note list, folders, editor, menus and settings |
-| <img src="https://cdn.simpleicons.org/javascript" width="20" alt="" /> | **JavaScript** | The language the interface is written in |
-| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" /> | **Vite** | Builds the interface, with hot reload during development and the browser preview |
-| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" /> | **SQLite** | Stores notes, folders and settings on your computer (through rusqlite) |
-| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" /> | **react-markdown, remark-gfm** | Show the Markdown a note is stored as, including checklists and tables, in the editor |
-| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" /> | **Turndown** | Turns what you write and paste, and notes from Noot 1.x, into Markdown |
-| <img src="https://cdn.simpleicons.org/lucide" width="20" alt="" /> | **Lucide** | The icons |
+|                                                                         |                                | Used for                                                                                                                           |
+| ----------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" />       | **Tauri 2**                    | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs, opening links and the installer              |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust**                       | Everything that touches the computer: the database, backups and exports, reading Noot 1.x data and checking links before they open |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" />       | **React**                      | The interface: note list, folders, editor, menus and settings                                                                      |
+| <img src="https://cdn.simpleicons.org/javascript" width="20" alt="" />  | **JavaScript**                 | The language the interface is written in                                                                                           |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" />        | **Vite**                       | Builds the interface, with hot reload during development and the browser preview                                                   |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" />      | **SQLite**                     | Stores notes, folders and settings on your computer (through rusqlite)                                                             |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **react-markdown, remark-gfm** | Show the Markdown a note is stored as, including checklists and tables, in the editor                                              |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **Turndown**                   | Turns what you write and paste, and notes from Noot 1.x, into Markdown                                                             |
+| <img src="https://cdn.simpleicons.org/lucide" width="20" alt="" />      | **Lucide**                     | The icons                                                                                                                          |
