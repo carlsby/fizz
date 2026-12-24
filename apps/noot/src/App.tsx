@@ -69,7 +69,7 @@ import type {
   Theme,
   View,
 } from "./types";
-import { errorText, t, useLang } from "./i18n";
+import { errorText, locale, t, useLang } from "./i18n";
 
 const DEV = import.meta.env?.DEV;
 
@@ -82,7 +82,7 @@ const labels = (): Record<string, string> => ({
   unfiled: t("No folder"),
 });
 const dateLabel = (value: number) =>
-  new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" }).format(value);
+  new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(value);
 const wordsIn = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
 
 /** The element an event happened in that matches selector, if the target is an element. */
@@ -448,15 +448,18 @@ export default function App() {
   const notes = data?.notes || [];
   const currentFolder = folders.find((f) => f.id === view);
   const viewTitle = currentFolder?.name || labels()[view] || t("Notes");
+  // Search and sorting follow the language, so the lists are rebuilt when it changes.
+  const tag = locale();
   const searchIndex = useMemo(
     () =>
-      new Map(notes.map((n) => [n.id, `${n.title}\n${plainText(n.body)}`.toLocaleLowerCase("sv")])),
-    [notes],
+      new Map(notes.map((n) => [n.id, `${n.title}\n${plainText(n.body)}`.toLocaleLowerCase(tag)])),
+    [notes, tag],
   );
   // A folder also shows the notes in its subfolders.
   const viewFolders = useMemo(() => folderFamily(folders, view), [folders, view]);
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("sv");
+    const term = query.trim().toLocaleLowerCase(tag);
+    const collator = new Intl.Collator(tag);
     return notes
       .filter((n) => {
         if (view === "trash" ? !n.trashed : n.trashed) return false;
@@ -467,12 +470,12 @@ export default function App() {
       })
       .sort((a, b) =>
         sort === "title"
-          ? (a.title || t("Untitled note")).localeCompare(b.title || t("Untitled note"), "sv")
+          ? collator.compare(a.title || t("Untitled note"), b.title || t("Untitled note"))
           : sort === "created"
             ? b.created_at - a.created_at
             : b.updated_at - a.updated_at,
       );
-  }, [notes, view, viewFolders, query, sort, searchIndex]);
+  }, [notes, view, viewFolders, query, sort, searchIndex, tag]);
   const selected = filtered.find((n) => n.id === selectedId) || filtered[0] || null;
   const noteFolderPath = selected ? folderPath(folders, selected.folder_id) : [];
   const noteFolder = noteFolderPath.at(-1);
