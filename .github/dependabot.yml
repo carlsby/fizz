@@ -4,9 +4,7 @@ version: 2
 # instead of one per package. Major versions get their own pull request.
 updates:
   - package-ecosystem: npm
-    directories:
-      - "/"
-      - "/tools/eslint"
+    directory: "/"
     schedule:
       interval: weekly
       day: monday
@@ -16,6 +14,23 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+
+  # typescript-eslint needs the TypeScript 6 compiler API, which TypeScript 7
+  # no longer has, so tools/eslint stays on TypeScript 6.
+  - package-ecosystem: npm
+    directory: "/tools/eslint"
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+    groups:
+      eslint-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: cargo
     directory: "/"
