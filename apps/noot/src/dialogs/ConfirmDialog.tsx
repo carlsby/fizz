@@ -1,6 +1,8 @@
 import { folderPath } from "../folders";
 import { Modal } from "../Modal";
 import type { Backup, Folder, Note } from "../types";
+import { countFolders, countNotes } from "../i18n/counts";
+import { t } from "../i18n";
 
 /** What the dialog asks to confirm. */
 export type ConfirmAction =
@@ -20,34 +22,54 @@ interface ConfirmDialogProps {
 
 /** Asks before deleting a folder or a note for good, or importing a backup. */
 export function ConfirmDialog({ action, folders, busy, onConfirm, onClose }: ConfirmDialogProps) {
+  // Where a deleted folder's contents go: its parent, or the top level.
+  const parent =
+    action.type === "deleteFolder" ? folderPath(folders, action.folder.id).at(-2) : undefined;
   return (
     <Modal
       title={
         action.type === "deleteFolder"
-          ? "Ta bort mappen?"
+          ? t("Remove the folder?")
           : action.type === "deleteNote"
-            ? "Radera anteckningen permanent?"
-            : "Importera säkerhetskopia?"
+            ? t("Delete the note for good?")
+            : t("Import the backup?")
       }
       onClose={onClose}
     >
       <p className="modal-description">
         {action.type === "deleteFolder"
-          ? `Mappen ”${action.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, action.folder.id).length > 1 ? `till ”${folderPath(folders, action.folder.id).at(-2)?.name}”` : "upp till översta nivån"}.`
+          ? parent
+            ? t(
+                "The folder “{name}” will be removed. Its subfolders and notes are kept and move to “{parent}”.",
+                { name: action.folder.name, parent: parent.name },
+              )
+            : t(
+                "The folder “{name}” will be removed. Its subfolders and notes are kept and move up to the top level.",
+                { name: action.folder.name },
+              )
           : action.type === "deleteNote"
-            ? `”${action.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
-            : `${action.imported.notes.length} anteckningar och ${action.imported.folders.length} mappar läggs till från ${action.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
+            ? t("“{title}” will be deleted for good. This cannot be undone.", {
+                title: action.note.title || t("Untitled note"),
+              })
+            : t(
+                "{notes} and {folders} will be added from {file}. Your existing notes are kept. The import creates new copies.",
+                {
+                  notes: countNotes(action.imported.notes.length),
+                  folders: countFolders(action.imported.folders.length),
+                  file: action.fileName,
+                },
+              )}
       </p>
       <div className="modal-actions">
         <button className="secondary-button" disabled={busy} onClick={onClose}>
-          Avbryt
+          {t("Cancel")}
         </button>
         <button
           className={action.type === "import" ? "primary-button" : "danger-button"}
           disabled={busy}
           onClick={onConfirm}
         >
-          {busy ? "Arbetar…" : action.type === "import" ? "Importera" : "Ta bort"}
+          {busy ? t("Working…") : action.type === "import" ? t("Import") : t("Remove")}
         </button>
       </div>
     </Modal>

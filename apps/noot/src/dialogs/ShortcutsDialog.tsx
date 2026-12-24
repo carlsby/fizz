@@ -1,46 +1,48 @@
 import { Modal } from "../Modal";
+import { t } from "../i18n";
 
 // Each group is a title and its rows; a row is a label and one or more key combinations.
-const shortcutGroups: [string, [string, ...string[]][]][] = [
+// A function, so the texts are translated when the dialog opens.
+const shortcutGroups = (): [string, [string, ...string[]][]][] => [
   [
-    "Appen",
+    t("App"),
     [
-      ["Ny anteckning", "Ctrl N"],
-      ["Sök i aktuell vy", "Ctrl K"],
-      ["Spara direkt", "Ctrl S"],
-      ["Stäng dialog eller meny", "Esc"],
+      [t("New note"), "Ctrl N"],
+      [t("Search this view"), "Ctrl K"],
+      [t("Save now"), "Ctrl S"],
+      [t("Close dialog or menu"), "Esc"],
     ],
   ],
   [
-    "Text",
+    t("Text"),
     [
-      ["Fetstil", "Ctrl B"],
-      ["Kursiv", "Ctrl I"],
-      ["Understruken", "Ctrl U"],
-      ["Genomstruken", "Ctrl Shift X"],
-      ["Rensa formatering", "Ctrl Mellanslag"],
+      [t("Bold"), "Ctrl B"],
+      [t("Italic"), "Ctrl I"],
+      [t("Underline"), "Ctrl U"],
+      [t("Strikethrough"), "Ctrl Shift X"],
+      [t("Clear formatting"), t("Ctrl Space")],
     ],
   ],
   [
-    "Stycken",
+    t("Paragraphs"),
     [
-      ["Rubrik 1, 2 eller 3", "Ctrl 1", "Ctrl 2", "Ctrl 3"],
-      ["Brödtext", "Ctrl 0"],
-      ["Numrerad lista", "Ctrl Shift 7"],
-      ["Punktlista", "Ctrl Shift 8"],
-      ["Checklista", "Ctrl Shift 9"],
-      ["Bocka av punkt", "Ctrl Enter"],
-      ["Ändra indrag i lista", "Tab", "Shift Tab"],
+      [t("Heading 1, 2 or 3"), "Ctrl 1", "Ctrl 2", "Ctrl 3"],
+      [t("Body text"), "Ctrl 0"],
+      [t("Numbered list"), "Ctrl Shift 7"],
+      [t("Bulleted list"), "Ctrl Shift 8"],
+      [t("Checklist"), "Ctrl Shift 9"],
+      [t("Check off item"), "Ctrl Enter"],
+      [t("Change list indent"), "Tab", "Shift Tab"],
     ],
   ],
   [
-    "Redigering",
+    t("Editing"),
     [
-      ["Ångra", "Ctrl Z"],
-      ["Gör om", "Ctrl Y"],
-      ["Lägg till eller redigera länk", "Ctrl L"],
-      ["Öppna länk", "Ctrl Klick"],
-      ["Klistra in utan format", "Ctrl Shift V"],
+      [t("Undo"), "Ctrl Z"],
+      [t("Redo"), "Ctrl Y"],
+      [t("Add or edit link"), "Ctrl L"],
+      [t("Open link"), t("Ctrl Click")],
+      [t("Paste without formatting"), "Ctrl Shift V"],
     ],
   ],
 ];
@@ -48,9 +50,9 @@ const shortcutGroups: [string, [string, ...string[]][]][] = [
 /** Lists Noot's keyboard shortcuts. */
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Modal title="Lite mindre klickande" wide onClose={onClose}>
+    <Modal title={t("A little less clicking")} wide onClose={onClose}>
       <div className="shortcuts">
-        {shortcutGroups.map(([title, rows]) => (
+        {shortcutGroups().map(([title, rows]) => (
           <section key={title}>
             <h3>{title}</h3>
             {rows.map(([label, ...combos]) => (
@@ -71,8 +73,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <p className="modal-description">
-        På Mac använder du ⌘ i stället för Ctrl. Du kan också skriva - , 1. , [] eller # i början av
-        en rad för lista, numrerad lista, checklista eller rubrik. Högerklicka för fler val.
+        {t(
+          "On a Mac, use ⌘ instead of Ctrl. You can also type - , 1. , [] or # at the start of a line for a list, numbered list, checklist or heading. Right-click for more options.",
+        )}
       </p>
     </Modal>
   );

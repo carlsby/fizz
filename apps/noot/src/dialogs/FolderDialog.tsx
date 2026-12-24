@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal } from "../Modal";
 import type { Folder } from "../types";
+import { t } from "../i18n";
 
 interface FolderDialogProps {
   /** The folder to rename. Without it, a new folder is created. */
@@ -25,7 +26,10 @@ export function FolderDialog({
 }: FolderDialogProps) {
   const [name, setName] = useState(folder?.name ?? "");
   return (
-    <Modal title={folder ? "Hantera mapp" : parent ? "Ny undermapp" : "Ny mapp"} onClose={onClose}>
+    <Modal
+      title={folder ? t("Manage folder") : parent ? t("New subfolder") : t("New folder")}
+      onClose={onClose}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -33,7 +37,7 @@ export function FolderDialog({
         }}
       >
         <label className="field-label" htmlFor="folder-name">
-          Mappnamn
+          {t("Folder name")}
         </label>
         <input
           id="folder-name"
@@ -43,7 +47,7 @@ export function FolderDialog({
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Till exempel Resor"
+          placeholder={t("For example Travel")}
         />
         <div className="modal-actions">
           {folder && (
@@ -52,14 +56,14 @@ export function FolderDialog({
               className="text-button danger-text"
               onClick={() => onDelete(folder)}
             >
-              Ta bort mapp
+              {t("Remove folder")}
             </button>
           )}
           <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>
-            Avbryt
+            {t("Cancel")}
           </button>
           <button className="primary-button" disabled={busy || !name.trim()}>
-            {busy ? "Sparar…" : folder ? "Spara namn" : "Skapa mapp"}
+            {busy ? t("Saving…") : folder ? t("Save name") : t("Create folder")}
           </button>
         </div>
       </form>

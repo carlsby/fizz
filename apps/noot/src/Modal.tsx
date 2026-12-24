@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "./IconButton";
+import { t } from "./i18n";
 
 export interface ModalProps {
   title: string;
@@ -51,7 +52,7 @@ export function Modal({ title, children, onClose, wide = false }: ModalProps) {
     >
       <header className="modal-header">
         <h2>{title}</h2>
-        <IconButton icon={X} label="Stäng dialog" keys="Esc" onClick={onClose} />
+        <IconButton icon={X} label={t("Close dialog")} keys="Esc" onClick={onClose} />
       </header>
       {children}
     </dialog>
