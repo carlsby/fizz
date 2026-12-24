@@ -1,6 +1,12 @@
 //! Cleaners find files that can go. They never change anything themselves: what they find is
 //! checked by `protect` and moved by `quarantine`, so a bug in a cleaner can at worst find too much.
 
+mod browsers;
+mod common;
+mod crash_dumps;
+mod temp;
+mod thumbnails;
+
 use std::path::PathBuf;
 
 /// How safe it is to remove what a cleaner finds. Only `Safe` categories are part of Quick Clean.
@@ -83,9 +89,14 @@ impl Registry {
     }
 }
 
-/// Ploof's cleaners. The first ones are added in the next step.
+/// Ploof's cleaners, in the order the interface shows them.
 pub fn registry() -> Registry {
-    Registry::new(Vec::new())
+    Registry::new(vec![
+        Box::new(temp::Temp),
+        Box::new(browsers::Browsers),
+        Box::new(thumbnails::Thumbnails),
+        Box::new(crash_dumps::CrashDumps),
+    ])
 }
 
 #[cfg(test)]
@@ -198,7 +209,10 @@ mod tests {
     }
 
     #[test]
-    fn the_registry_starts_empty() {
-        assert_eq!(registry().all().count(), 0);
+    fn every_cleaner_has_its_own_id() {
+        let ids: Vec<&str> = registry().all().map(|c| c.id()).collect();
+        let unique: std::collections::HashSet<_> = ids.iter().collect();
+        assert_eq!(ids, ["temp", "browsers", "thumbnails", "crash-dumps"]);
+        assert_eq!(unique.len(), ids.len());
     }
 }
