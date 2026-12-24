@@ -312,6 +312,7 @@ dependencies = [
  "chrono",
  "dns-lookup",
  "fizz-core",
+ "fizz-shell",
  "hickory-proto",
  "hickory-resolver",
  "ipnet",
