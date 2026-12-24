@@ -5,7 +5,7 @@ import { useSettings } from "@/stores/settings";
 const listeners = new Map<string, Set<() => void>>();
 
 /** Local history list for a tool kind, backed by SQLite. */
-export function useHistory<T = any>(kind: string, limit = 50) {
+export function useHistory<T = unknown>(kind: string, limit = 50) {
   const [entries, setEntries] = useState<HistoryEntry<T>[]>([]);
   const enabled = useSettings((s) => s.historyEnabled);
   const keep = useSettings((s) => s.historyLimit);

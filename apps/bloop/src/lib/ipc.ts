@@ -147,7 +147,7 @@ export const netApi = {
 };
 
 // ------------------------------------------------------------------ persistence
-export interface HistoryEntry<T = any> { id: number; kind: string; title: string; payload: T; createdAt: number }
+export interface HistoryEntry<T = unknown> { id: number; kind: string; title: string; payload: T; createdAt: number }
 export interface Snippet { id?: number | null; title: string; language: string; content: string; tags: string; createdAt?: number; updatedAt?: number }
 export interface SavedCommand {
   id?: number | null; name: string; command: string; env: ExecEnv | null; description: string; cwd: string | null; createdAt?: number; updatedAt?: number;
@@ -159,7 +159,7 @@ export const dbApi = {
   kvSet: (key: string, value: string) => call<void>("kv_set", { key, value }),
   kvRemove: (key: string) => call<void>("kv_remove", { key }),
   historyAdd: (kind: string, title: string, payload: unknown, keep?: number) => call<number>("history_add", { kind, title, payload, keep }),
-  historyList: <T = any>(kind?: string, limit?: number) => call<HistoryEntry<T>[]>("history_list", { kind, limit }),
+  historyList: <T = unknown>(kind?: string, limit?: number) => call<HistoryEntry<T>[]>("history_list", { kind, limit }),
   historyDelete: (id: number) => call<void>("history_delete", { id }),
   historyClear: (kind?: string) => call<number>("history_clear", { kind }),
   historyStats: () => call<[string, number][]>("history_stats"),
