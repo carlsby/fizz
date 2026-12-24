@@ -41,7 +41,7 @@ export function plainText(body) {
     .replace(/\\([\\`*_{}[\]()#+\-.!<>~|])/g, "\u0000$1")
     .replace(/<\/?u>/gi, "")
     .replace(/[*_`~]/g, "")
-    .replace(/\u0000/g, "")
+    .replaceAll("\u0000", "")
     .trim();
 }
 
