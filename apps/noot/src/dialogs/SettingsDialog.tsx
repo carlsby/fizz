@@ -4,7 +4,7 @@ import { version } from "../../package.json";
 import * as ipc from "../lib/ipc";
 import { Modal } from "../Modal";
 import type { Theme } from "../types";
-import { t } from "../i18n";
+import { LANGUAGES, languageSetting, setLanguage, t, useLang } from "../i18n";
 
 interface SettingsDialogProps {
   theme: Theme;
@@ -31,6 +31,8 @@ export function SettingsDialog({
   onImport,
   onClose,
 }: SettingsDialogProps) {
+  useLang();
+  const language = languageSetting();
   return (
     <Modal title={t("Settings")} wide onClose={onClose}>
       <div className="setting-row">
@@ -75,6 +77,24 @@ export function SettingsDialog({
             onChange={(e) => onFontSize(Number(e.target.value))}
           />
           <span>{fontSize} px</span>
+        </div>
+      </div>
+      <div className="setting-row">
+        <div>
+          <strong>{t("Language")}</strong>
+          <span>{t("System follows the language Windows uses.")}</span>
+        </div>
+        <div className="theme-switch">
+          {[{ id: "system" as const, name: t("System") }, ...LANGUAGES].map(({ id, name }) => (
+            <button
+              key={id}
+              aria-pressed={language === id}
+              className={language === id ? "active" : ""}
+              onClick={() => setLanguage(id)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
       </div>
       <div className="settings-section">

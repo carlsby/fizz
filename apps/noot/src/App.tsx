@@ -69,7 +69,7 @@ import type {
   Theme,
   View,
 } from "./types";
-import { errorText, t } from "./i18n";
+import { errorText, t, useLang } from "./i18n";
 
 const DEV = import.meta.env?.DEV;
 
@@ -109,6 +109,8 @@ type DragItem = { folder: FolderData; note?: undefined } | { note: Note; folder?
 type SaveState = "saved" | "pending" | "saving" | "error";
 
 export default function App() {
+  // Re-renders everything when the language changes, since t() reads it while rendering.
+  const lang = useLang();
   const [data, setData] = useState<Snapshot | null>(null);
   const dataRef = useRef<Snapshot | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -184,6 +186,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("noot-next.fontSize", String(fontSize));
   }, [fontSize]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   useEffect(() => {
     const media = matchMedia("(max-width: 980px)");
     const change = () => {

@@ -242,4 +242,9 @@ export const sv: Record<string, string> = {
   "The backup is not supported or is too large.": "Säkerhetskopian stöds inte eller är för stor.",
   "Invalid link": "Ogiltig länk",
   "This kind of link is not supported.": "Den här länktypen stöds inte.",
+
+  // Settings
+  Language: "Språk",
+  System: "System",
+  "System follows the language Windows uses.": "System följer språket i Windows.",
 };
