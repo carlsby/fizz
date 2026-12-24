@@ -1,14 +1,15 @@
 import React from "react";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
+import App from "./App";
 import "./styles.css";
 
-class ErrorBoundary extends React.Component {
-  state = { error: null };
-  static getDerivedStateFromError(error) {
+class ErrorBoundary extends React.Component<{ children: ReactNode }, { error: unknown }> {
+  override state: { error: unknown } = { error: null };
+  static getDerivedStateFromError(error: unknown) {
     return { error };
   }
-  render() {
+  override render() {
     return this.state.error ? (
       <main className="boot-state">
         <h1>Noot kunde inte visas</h1>
@@ -21,7 +22,8 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-createRoot(document.getElementById("root")).render(
+// index.html always has the root element.
+createRoot(document.getElementById("root") as HTMLElement).render(
   <ErrorBoundary>
     <App />
   </ErrorBoundary>,
