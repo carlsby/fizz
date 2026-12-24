@@ -4,7 +4,7 @@
 
 Bloop is a Windows app for looking up DNS records and WHOIS data, seeing which devices are on your network, and a few everyday developer chores. Everything runs on your own computer: there are no accounts and no telemetry.
 
-Built with Tauri 2, Rust, React, TypeScript, Vite, Tailwind CSS, Zustand, SQLite, Monaco and xterm.js. The interface is in English and Swedish.
+The interface is in English and Swedish. See [Stack](#stack) for what it is built with.
 
 ## Features
 
@@ -104,3 +104,18 @@ src-tauri/src/            Rust backend
 - **nslookup** prints localized labels on Windows and no TTLs. Bloop parses its answers on a best-effort basis and always shows the raw output too. Resolve-DnsName is parsed exactly but does not support CAA.
 - **Network Devices** can't see devices on other subnets or VLANs (guest networks, for example). Phones in sleep mode may not answer until they wake up.
 - **WSL shells** need at least one installed distribution.
+
+## Stack
+
+| | | Used for |
+| --- | --- | --- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" /> | **Tauri 2** | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs and the installer |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust** | Everything that talks to the computer and network: DNS, WHOIS, network scan, terminals, commands, database |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" /> | **React** | The interface: tools, tabs, sidebar and settings |
+| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" /> | **TypeScript** | The language the interface is written in |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" /> | **Vite** | Builds the interface, with hot reload during development |
+| <img src="https://cdn.simpleicons.org/tailwindcss" width="20" alt="" /> | **Tailwind CSS** | Styling, light and dark theme |
+| <img src="https://raw.githubusercontent.com/pmndrs/zustand/main/docs/bear.jpg" width="20" alt="" /> | **Zustand** | App state while it runs: settings, open tabs, terminal sessions |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" /> | **SQLite** | Keeps settings, tabs, history, snippets and saved commands between restarts |
+| <img src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" width="20" alt="" /> | **Monaco** | The VS Code editor, used in Snippets and Markdown Preview |
+| <img src="https://raw.githubusercontent.com/xtermjs/xtermjs.org/master/images/favicon.png" width="20" alt="" /> | **xterm.js** | Draws the terminal panel; Rust runs the shell behind it |
