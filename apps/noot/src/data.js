@@ -1,37 +1,6 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
-import { hasFolderCycle, withoutFolder } from "./folders.js";
+import { hasFolderCycle } from "./folders.js";
 
-export const native = isTauri();
-const KEY = "noot-next.preview.v2";
 export const newId = () => crypto.randomUUID();
-
-function readPreview() {
-  const stored = localStorage.getItem(KEY);
-  return stored ? JSON.parse(stored) : { version: 2, folders: [], notes: [] };
-}
-
-export async function api(command, args = {}) {
-  if (native) return invoke(command, args);
-  const data = readPreview();
-  if (command === "get_snapshot") return data;
-  if (command === "save_note") {
-    const index = data.notes.findIndex((n) => n.id === args.note.id);
-    if (index >= 0) data.notes[index] = args.note;
-    else data.notes.push(args.note);
-  } else if (command === "save_folder") {
-    const index = data.folders.findIndex((f) => f.id === args.folder.id);
-    if (index >= 0) data.folders[index] = args.folder;
-    else data.folders.push(args.folder);
-  } else if (command === "delete_folder") {
-    Object.assign(data, withoutFolder(data, args.id));
-  } else if (command === "delete_note") {
-    data.notes = data.notes.filter((n) => n.id !== args.id || !n.trashed);
-  } else if (command === "import_backup") {
-    data.folders.push(...args.data.folders);
-    data.notes.push(...args.data.notes);
-  } else throw new Error("Okänd åtgärd");
-  localStorage.setItem(KEY, JSON.stringify(data));
-}
 
 export function plainText(body) {
   return body

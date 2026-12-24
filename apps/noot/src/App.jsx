@@ -37,7 +37,8 @@ import {
 import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
 import { version } from "../package.json";
 import { readPlace, resolvePlace, writePlace } from "./place";
-import { api, native, newId, plainText, prepareBackup } from "./data";
+import { newId, plainText, prepareBackup } from "./data";
+import * as ipc from "./lib/ipc";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
 import RichEditor from "./RichEditor";
 import { Tooltip } from "./Tooltip";
@@ -274,7 +275,7 @@ export default function App() {
   const load = useCallback(async () => {
     setLoadError("");
     try {
-      const result = await api("get_snapshot");
+      const result = await ipc.getSnapshot();
       place.current = resolvePlace(readPlace(), result, Object.keys(labels));
       replaceData(result);
       setView(place.current.view);
@@ -297,7 +298,7 @@ export default function App() {
       try {
         while (pending.current.size) {
           const [id, note] = pending.current.entries().next().value;
-          await api("save_note", { note });
+          await ipc.saveNote(note);
           if (pending.current.get(id) === note) pending.current.delete(id);
         }
         setSaveState("saved");
@@ -381,7 +382,7 @@ export default function App() {
     window.addEventListener("blur", onBlur);
     let dispose,
       cancelled = false;
-    if (native)
+    if (ipc.native)
       import("@tauri-apps/api/window")
         .then(async ({ getCurrentWindow }) => {
           const currentWindow = getCurrentWindow();
@@ -531,7 +532,7 @@ export default function App() {
         name: folderName.trim(),
         parent_id: (dialog.folder ? dialog.folder.parent_id : dialog.parent) ?? null,
       };
-      await api("save_folder", { folder });
+      await ipc.saveFolder(folder);
       const current = dataRef.current;
       replaceData({
         ...current,
@@ -554,7 +555,7 @@ export default function App() {
     if (parentId && folderFamily(current.folders, id).has(parentId)) return;
     run(async () => {
       const folder = { ...old, parent_id: parentId };
-      await api("save_folder", { folder });
+      await ipc.saveFolder(folder);
       replaceData({
         ...dataRef.current,
         folders: dataRef.current.folders.map((f) => (f.id === id ? folder : f)),
@@ -611,8 +612,8 @@ export default function App() {
   const exportBackup = () =>
     run(async () => {
       await flush();
-      if (native) {
-        const path = await api("export_backup");
+      if (ipc.native) {
+        const path = await ipc.exportBackup();
         if (path) notify("Säkerhetskopian är sparad.");
       } else
         download(
@@ -643,21 +644,21 @@ export default function App() {
     run(async () => {
       await flush();
       if (dialog.type === "deleteFolder") {
-        await api("delete_folder", { id: dialog.folder.id });
+        await ipc.deleteFolder(dialog.folder.id);
         const path = folderPath(dataRef.current.folders, dialog.folder.id);
         replaceData(withoutFolder(dataRef.current, dialog.folder.id));
         if (view === dialog.folder.id) chooseView(path.at(-2)?.id || "all");
         notify("Mappen togs bort. Anteckningarna finns kvar.");
       } else if (dialog.type === "deleteNote") {
-        await api("delete_note", { id: dialog.note.id });
+        await ipc.deleteNote(dialog.note.id);
         replaceData({
           ...dataRef.current,
           notes: dataRef.current.notes.filter((n) => n.id !== dialog.note.id),
         });
         notify("Anteckningen har raderats permanent.");
       } else if (dialog.type === "import") {
-        await api("import_backup", { data: dialog.imported });
-        const result = await api("get_snapshot");
+        await ipc.importBackup(dialog.imported);
+        const result = await ipc.getSnapshot();
         replaceData(result);
         chooseView("all");
         setSelectedId(dialog.imported.notes[0]?.id || null);
@@ -681,7 +682,7 @@ export default function App() {
   const openLink = useCallback(
     (href) => {
       if (!safeHref(href)) return;
-      if (native) api("open_link", { url: href }).catch((error) => notify(String(error), "error"));
+      if (ipc.native) ipc.openLink(href).catch((error) => notify(String(error), "error"));
       else window.open(href, "_blank", "noopener,noreferrer");
     },
     [notify],
@@ -708,8 +709,8 @@ export default function App() {
   const exportNote = (note) =>
     run(async () => {
       await flush();
-      if (native) {
-        const path = await api("export_note", { id: note.id });
+      if (ipc.native) {
+        const path = await ipc.exportNote(note.id);
         if (path) notify("Anteckningen är exporterad.");
       } else
         download(
@@ -1619,7 +1620,7 @@ export default function App() {
           <div className="settings-section">
             <h3>Säkerhetskopiering</h3>
             <p>
-              {native
+              {ipc.native
                 ? "Anteckningarna sparas lokalt i en SQLite-databas. Exportera en säkerhetskopia för att spara en extra kopia eller flytta till en annan dator."
                 : "Det här är webbförhandsvisningen. Anteckningarna sparas i webbläsaren, separat från skrivbordsappen. Exportera dem innan du rensar webbläsardata."}
             </p>
