@@ -1,4 +1,4 @@
-/** The Bloop mark — same family as Noot Next: rounded square, geometric lowercase letter and a small blip. */
+/** The Bloop mark — same family as Noot: rounded square, geometric lowercase letter and a small blip. */
 export function Logo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 128 128" aria-label="Bloop">

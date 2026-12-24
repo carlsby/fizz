@@ -50,6 +50,7 @@ import { IconButton } from "./IconButton";
 import { Toast } from "./Toast";
 import type { ToastMessage } from "./Toast";
 import { countCharacters, countMatches, countNotes, countWords } from "./i18n/counts";
+import { prepareLegacyImport, type LegacyFiles } from "./legacy";
 import { ConfirmDialog } from "./dialogs/ConfirmDialog";
 import type { ConfirmAction } from "./dialogs/ConfirmDialog";
 import { FolderDialog } from "./dialogs/FolderDialog";
@@ -131,7 +132,7 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem("noot-next.collapsed") ?? "null");
+      const stored: unknown = JSON.parse(localStorage.getItem("noot.collapsed") ?? "null");
       return new Set(Array.isArray(stored) ? stored.map(String) : []);
     } catch {
       return new Set<string>();
@@ -142,15 +143,16 @@ export default function App() {
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   // Only "light" and "dark" are ever stored, by the settings dialog.
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem("noot-next.theme") as Theme | null) || "light",
+    () => (localStorage.getItem("noot.theme") as Theme | null) || "light",
   );
   const [fontSize, setFontSize] = useState(() =>
-    Math.min(20, Math.max(14, Number(localStorage.getItem("noot-next.fontSize")) || 16)),
+    Math.min(20, Math.max(14, Number(localStorage.getItem("noot.fontSize")) || 16)),
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const editorHandle = useRef<EditorHandle>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const legacyRef = useRef<HTMLInputElement>(null);
   const pending = useRef(new Map<string, Note>());
   const saving = useRef<Promise<void> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -181,10 +183,10 @@ export default function App() {
   }, [toast]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("noot-next.theme", theme);
+    localStorage.setItem("noot.theme", theme);
   }, [theme]);
   useEffect(() => {
-    localStorage.setItem("noot-next.fontSize", String(fontSize));
+    localStorage.setItem("noot.fontSize", String(fontSize));
   }, [fontSize]);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -278,7 +280,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("noot-next.collapsed", JSON.stringify([...collapsed]));
+    localStorage.setItem("noot.collapsed", JSON.stringify([...collapsed]));
   }, [collapsed]);
   const setFolderOpen = (id: string, open: boolean) =>
     setCollapsed((current) => {
@@ -610,6 +612,42 @@ export default function App() {
       if (file.size > 20_000_000) throw new Error(t("The file can be at most 20 MB."));
       const imported = prepareBackup(JSON.parse(await file.text()));
       setDialog({ type: "import", imported, fileName: file.name });
+    });
+  };
+  const startLegacyImport = (files: LegacyFiles, source: string) => {
+    const imported = prepareLegacyImport(files, snapshot());
+    if (!imported.notes.length && !imported.folders.length) {
+      notify(t("Everything from the old Noot has already been imported."), "info");
+      return;
+    }
+    setDialog({ type: "import", imported, fileName: source, legacy: true });
+  };
+  // Reads Noot 1.x's folder directly, or lets you choose the files when it is not found.
+  const importLegacy = () =>
+    run(async () => {
+      await flush();
+      if (ipc.native) {
+        const files = await ipc.readLegacyNoot();
+        if (files) return startLegacyImport(files, t("the old Noot"));
+        notify(
+          t("Could not find the old Noot. Choose the files in %APPDATA%\\Noot\\Noot_save."),
+          "info",
+        );
+      }
+      legacyRef.current?.click();
+    });
+  const importLegacyFiles = (e: ChangeEvent<HTMLInputElement>) => {
+    const list = [...(e.target.files ?? [])];
+    e.target.value = "";
+    if (!list.length) return;
+    run(async () => {
+      const files: LegacyFiles = {};
+      for (const file of list) {
+        if (file.size > 50_000_000)
+          throw new Error(t("{file} is larger than 50 MB.", { file: file.name }));
+        files[file.name.toLowerCase()] = await file.text();
+      }
+      startLegacyImport(files, t("{n} selected files", { n: list.length }));
     });
   };
   const confirmAction = () =>
@@ -1467,6 +1505,14 @@ export default function App() {
         className="hidden"
         onChange={importFile}
       />
+      <input
+        ref={legacyRef}
+        type="file"
+        multiple
+        accept=".db"
+        className="hidden"
+        onChange={importLegacyFiles}
+      />
 
       {dialog?.type === "folder" && (
         <FolderDialog
@@ -1498,6 +1544,7 @@ export default function App() {
           busy={busy}
           onExport={exportBackup}
           onImport={() => fileRef.current?.click()}
+          onImportLegacy={importLegacy}
           onClose={() => setDialog(null)}
         />
       )}

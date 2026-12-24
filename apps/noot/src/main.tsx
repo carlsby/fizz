@@ -1,3 +1,5 @@
+// First, so the settings are under their new names before anything reads them.
+import "./oldKeys";
 import React from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";

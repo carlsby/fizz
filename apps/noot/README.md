@@ -41,7 +41,7 @@ npm run dev -w apps/noot
 | `npm run dev:web -w apps/noot`   | Runs a browser preview at `http://127.0.0.1:1420` |
 | `npm test -w apps/noot`          | Runs the tests                                    |
 | `npm run typecheck -w apps/noot` | Checks the TypeScript types                       |
-| `cargo test -p noot-next`        | Runs the Rust tests                               |
+| `cargo test -p noot`             | Runs the Rust tests                               |
 
 The installer ends up in `target/release/bundle/nsis/` at the root. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 
@@ -66,7 +66,19 @@ You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
 ## Your data
 
-Notes are saved in `%APPDATA%\se.carlsby.noot.next\noot.sqlite3` on Windows. Use **Inställningar → Exportera säkerhetskopia** for a portable backup.
+Notes are saved in `%APPDATA%\se.carlsby.noot\noot.sqlite3` on Windows. Use **Settings → Export backup** for a portable backup.
+
+### Upgrading from Noot Next
+
+Noot used to be called Noot Next. Installing Noot removes Noot Next, and on its first start Noot copies the notes, folders and settings over. The old data is kept in `%APPDATA%\se.carlsby.noot.next.old\` and is never deleted automatically. If both folders already have notes, Noot leaves the old one alone.
+
+### Moving from Noot 1.x
+
+Open **Settings → Import from the old Noot**. Noot reads `%APPDATA%\Noot\Noot_save` directly, or lets you choose the `.db` files yourself, for example ones copied from another computer.
+
+- Each old list becomes a note with a checklist, and drawings become images.
+- Folders and subfolders keep their structure.
+- You can import more than once. Only missing notes are added, and edited notes are never overwritten. Noot 1.x itself is not changed.
 
 ## Security
 
@@ -91,6 +103,7 @@ src/lib/ipc.ts         Tauri calls and the browser preview's storage
 src/data.ts            Backup validation and plain text previews
 src/folders.ts         Folder hierarchy
 src/place.ts           Last open note and folder
+src/legacy.ts          Import from Noot 1.x
 src/types.ts           Types for notes, folders and settings
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
 tests/                 Tests, run with Vitest

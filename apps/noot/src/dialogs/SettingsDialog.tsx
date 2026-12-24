@@ -17,6 +17,8 @@ interface SettingsDialogProps {
   onExport: () => void;
   /** Opens the file picker for a backup to import. */
   onImport: () => void;
+  /** Imports the notes from Noot 1.x. */
+  onImportLegacy: () => void;
   onClose: () => void;
 }
 
@@ -29,6 +31,7 @@ export function SettingsDialog({
   busy,
   onExport,
   onImport,
+  onImportLegacy,
   onClose,
 }: SettingsDialogProps) {
   useLang();
@@ -117,12 +120,16 @@ export function SettingsDialog({
             <ArrowUpFromLine size={16} />
             {t("Import")}
           </button>
+          <button className="secondary-button" disabled={busy} onClick={onImportLegacy}>
+            <ArrowUpFromLine size={16} />
+            {t("Import from the old Noot")}
+          </button>
         </div>
       </div>
       <div className="settings-about">
         <img src="/noot.svg" width="28" height="28" alt="" />
         <span>
-          Noot Next <span className="muted">{version}</span>
+          Noot <span className="muted">{version}</span>
         </span>
       </div>
     </Modal>

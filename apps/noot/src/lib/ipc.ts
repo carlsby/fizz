@@ -13,7 +13,7 @@ import { t } from "../i18n";
 /** True in the desktop app, false in the browser preview. */
 export const native = isTauri();
 
-const PREVIEW_KEY = "noot-next.preview.v2";
+const PREVIEW_KEY = "noot.preview.v2";
 
 function readPreview(): Snapshot {
   const stored = localStorage.getItem(PREVIEW_KEY);
@@ -79,6 +79,15 @@ export async function importBackup(data: Snapshot): Promise<void> {
   stored.folders.push(...data.folders);
   stored.notes.push(...data.notes);
   writePreview(stored);
+}
+
+/**
+ * Reads Noot 1.x's NeDB files from %APPDATA%\Noot\Noot_save without changing them. Null when
+ * they are not found, and always in the browser preview.
+ */
+export async function readLegacyNoot(): Promise<Record<string, string> | null> {
+  if (!native) return null;
+  return invoke<Record<string, string> | null>("read_legacy_noot");
 }
 
 /** Asks where to save a backup and saves it. Returns the path, or null if cancelled. */

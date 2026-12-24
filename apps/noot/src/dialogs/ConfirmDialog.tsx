@@ -8,7 +8,7 @@ import { t } from "../i18n";
 export type ConfirmAction =
   | { type: "deleteFolder"; folder: Folder }
   | { type: "deleteNote"; note: Note }
-  | { type: "import"; imported: Backup; fileName: string };
+  | { type: "import"; imported: Backup; fileName: string; legacy?: boolean };
 
 interface ConfirmDialogProps {
   action: ConfirmAction;
@@ -32,7 +32,9 @@ export function ConfirmDialog({ action, folders, busy, onConfirm, onClose }: Con
           ? t("Remove the folder?")
           : action.type === "deleteNote"
             ? t("Delete the note for good?")
-            : t("Import the backup?")
+            : action.legacy
+              ? t("Import from the old Noot?")
+              : t("Import the backup?")
       }
       onClose={onClose}
     >
@@ -52,7 +54,9 @@ export function ConfirmDialog({ action, folders, busy, onConfirm, onClose }: Con
                 title: action.note.title || t("Untitled note"),
               })
             : t(
-                "{notes} and {folders} will be added from {file}. Your existing notes are kept. The import creates new copies.",
+                action.legacy
+                  ? "{notes} and {folders} will be added from {file}. Your existing notes are kept, and anything already imported is skipped. The old Noot is not changed."
+                  : "{notes} and {folders} will be added from {file}. Your existing notes are kept. The import creates new copies.",
                 {
                   notes: countNotes(action.imported.notes.length),
                   folders: countFolders(action.imported.folders.length),

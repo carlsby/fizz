@@ -28,8 +28,16 @@ depends on `tauri-plugin-updater`.
   unchanged: Bloop keeps `se.carlsby.bloop`, and its data in
   `%APPDATA%\se.carlsby.bloop\` is picked up as before.
 - Noot changes identifier from `se.carlsby.noot.next` to `se.carlsby.noot`
-  (phase 3d). Its installer removes the old "Noot next" installation and the app
-  copies the data from `%APPDATA%\se.carlsby.noot.next\` on first start.
+  (phase 3d). Its installer removes the old "Noot next" installation quietly
+  (`src-tauri/windows/hooks.nsh`), without touching its data. On first start the
+  app copies `%APPDATA%\se.carlsby.noot.next\` and the WebView2 localStorage from
+  `%LOCALAPPDATA%\se.carlsby.noot.next\`, checks the copied database and renames
+  the old data folder to `se.carlsby.noot.next.old` (`src-tauri/src/migrate.rs`).
+  The hub (phase 6) has to recognise both installations.
+- Noot 1.x (Electron, NeDB in `%APPDATA%\Noot\Noot_save`) is a separate app and
+  keeps working. New Noot does not remove it. Its notes come over with
+  **Settings → Import from the old Noot**, which can be run again without
+  duplicates (`apps/noot/src/legacy.ts`).
 - The "last version in the old repositories that points at Fizz" step in phase 10
   is not needed. A note at the top of the old READMEs ("Moved to carlsby/fizz") is
   enough.

@@ -1,7 +1,7 @@
 // Remembers where you were, so that Noot opens in the same place next time.
 import type { Folder, Note, Place, StoredPlace } from "./types";
 
-const KEY = "noot-next.place";
+const KEY = "noot.place";
 
 export function readPlace(storage: Pick<Storage, "getItem"> = localStorage): StoredPlace {
   try {

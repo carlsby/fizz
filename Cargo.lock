@@ -2407,7 +2407,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "noot-next"
+name = "noot"
 version = "2.1.1"
 dependencies = [
  "rusqlite",
