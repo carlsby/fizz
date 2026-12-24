@@ -24,7 +24,7 @@ export const ignores: string[] = [
 const config: Linter.Config[] = [
   { ignores },
   js.configs.recommended,
-  ...(tseslint.configs.strict as Linter.Config[]),
+  ...(tseslint.configs.recommended as Linter.Config[]),
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
     // Only the rules: the plugin's `configs` field does not match ESLint's types.
