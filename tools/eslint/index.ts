@@ -10,6 +10,7 @@
  */
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
 import type { Linter } from "eslint";
 
 export const ignores: string[] = [
@@ -26,7 +27,13 @@ const config: Linter.Config[] = [
   ...(tseslint.configs.strict as Linter.Config[]),
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
+    // Only the rules: the plugin's `configs` field does not match ESLint's types.
+    plugins: { "react-hooks": { rules: reactHooks.rules } },
     rules: {
+      // The two classic hook rules only. The React Compiler rules in the
+      // plugin's recommended config are left off for now.
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
       // Every `any` needs a comment that says why.
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": [
