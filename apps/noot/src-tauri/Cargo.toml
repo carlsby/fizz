@@ -1,0 +1,23 @@
+[package]
+name = "noot-next"
+version = "2.1.1"
+description = "A quiet home for your notes"
+authors = ["Carlsby"]
+edition = "2021"
+rust-version = "1.92"
+
+[lib]
+name = "noot_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+tauri.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+

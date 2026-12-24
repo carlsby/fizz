@@ -11,6 +11,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
 import type { Linter } from "eslint";
 
 export const ignores: string[] = [
@@ -25,6 +26,12 @@ const config: Linter.Config[] = [
   { ignores },
   js.configs.recommended,
   ...(tseslint.configs.recommended as Linter.Config[]),
+  {
+    // Plain JavaScript runs in the app (browser) or in Node (configs, tests).
+    // TypeScript files need no globals list: the compiler checks names there.
+    files: ["**/*.{js,mjs,cjs}"],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
     // Only the rules: the plugin's `configs` field does not match ESLint's types.
