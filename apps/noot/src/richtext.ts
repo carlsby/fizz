@@ -4,7 +4,8 @@ import TurndownService from "turndown";
 // The editor displays and edits HTML.
 
 export const inlineImage = /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml);base64,[a-z0-9+/=]+$/i;
-export const safeHref = (href: string | null | undefined) => /^(https?:|mailto:)/i.test(href || "");
+export const safeHref = (href: string | null | undefined): href is string =>
+  /^(https?:|mailto:)/i.test(href || "");
 
 const turndown = new TurndownService({
   headingStyle: "atx",
