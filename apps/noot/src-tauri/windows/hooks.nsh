@@ -1,6 +1,6 @@
 ; Noot used to be called Noot Next. After Noot is installed, an installed Noot Next is removed
 ; quietly. Its uninstaller keeps the app data unless asked, and Noot copies the notes over on
-; its first start. The Start menu and desktop shortcuts named Noot point to the new app.
+; its first start. Noot's Start menu shortcut is in a Fizz folder, so Noot 1.x keeps its own.
 
 !define NOOT_NEXT_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Noot Next"
 

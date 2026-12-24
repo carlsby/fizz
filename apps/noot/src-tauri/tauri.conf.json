@@ -31,7 +31,7 @@
     "targets": ["nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "windows": {
-      "nsis": { "installerHooks": "windows/hooks.nsh" }
+      "nsis": { "installerHooks": "windows/hooks.nsh", "startMenuFolder": "Fizz" }
     }
   }
 }
