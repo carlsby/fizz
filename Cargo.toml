@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+# "apps/*/src-tauri" is added in phase 2, when the first app moves in: Cargo
+# refuses a member glob that matches nothing.
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/carlsby/fizz"
+publish = false
+
+[workspace.dependencies]
+# Tauri and plugins
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-window-state = "2"
+
+# Serialisation, errors, async
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+
+# Storage
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+# Utilities
+chrono = { version = "0.4", features = ["serde"] }
+parking_lot = "0.12"
+regex = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,10 @@
+[package]
+name = "fizz-core"
+version = "0.1.0"
+description = "Shared storage, settings, logging and paths for the Fizz apps"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
