@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { sqliteStorage } from "@/lib/storage";
+import { sqliteStorage } from "@fizz/hooks";
 import { uid } from "@/lib/utils";
 
 export interface Tab {

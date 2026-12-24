@@ -11,7 +11,7 @@ import { useShortcuts } from "./shortcuts";
 import { installThemeListeners } from "./theme";
 import { ContextMenuHost } from "@/components/ContextMenu";
 import { Spinner } from "@/components/ui";
-import { flushStorage } from "@/lib/storage";
+import { flushStorage } from "@fizz/hooks";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/stores/workspace";
 import { getTool } from "@/tools/registry";
