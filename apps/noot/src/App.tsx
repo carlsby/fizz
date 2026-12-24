@@ -3,7 +3,6 @@ import type {
   ChangeEvent,
   CSSProperties,
   DragEvent as ReactDragEvent,
-  FormEvent,
   MouseEvent as ReactMouseEvent,
   UIEvent,
 } from "react";
@@ -52,6 +51,8 @@ import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
 import { IconButton } from "./IconButton";
 import { Modal } from "./Modal";
+import { FolderDialog } from "./dialogs/FolderDialog";
+import { LinkDialog } from "./dialogs/LinkDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { ShortcutsDialog } from "./dialogs/ShortcutsDialog";
 import { safeHref } from "./richtext";
@@ -120,10 +121,8 @@ export default function App() {
   const [saveError, setSaveError] = useState("");
   const [toast, setToast] = useState<{ message: string; kind: ToastKind; id: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [folderName, setFolderName] = useState("");
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
-  const [linkUrl, setLinkUrl] = useState("");
   const [mobileEditor, setMobileEditor] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [narrowNav, setNarrowNav] = useState(() => matchMedia("(max-width: 980px)").matches);
@@ -487,13 +486,12 @@ export default function App() {
     setMobileEditor(true);
   };
 
-  const saveFolder = async (e: FormEvent) => {
-    e.preventDefault();
-    if (dialog?.type !== "folder" || !folderName.trim() || busy) return;
+  const saveFolder = async (name: string) => {
+    if (dialog?.type !== "folder" || !name.trim() || busy) return;
     await run(async () => {
       const folder: FolderData = {
         id: dialog.folder?.id || newId(),
-        name: folderName.trim(),
+        name: name.trim(),
         parent_id: (dialog.folder ? dialog.folder.parent_id : dialog.parent) ?? null,
       };
       await ipc.saveFolder(folder);
@@ -656,7 +654,6 @@ export default function App() {
     [notify],
   );
   const requestLink = useCallback((current: string, apply: (input: string) => void) => {
-    setLinkUrl(current);
     setDialog({ type: "link", current, apply });
   }, []);
 
@@ -711,10 +708,7 @@ export default function App() {
     {
       label: "Ny mapp…",
       icon: Plus,
-      onSelect: () => {
-        setFolderName("");
-        setDialog({ type: "folder", moveNote: note.id });
-      },
+      onSelect: () => setDialog({ type: "folder", moveNote: note.id }),
     },
   ];
   const noteItems = (note: Note): MenuItem[] =>
@@ -786,20 +780,14 @@ export default function App() {
     {
       label: "Ny undermapp…",
       icon: FolderPlus,
-      onSelect: () => {
-        setFolderName("");
-        setDialog({ type: "folder", parent: folder.id });
-      },
+      onSelect: () => setDialog({ type: "folder", parent: folder.id }),
     },
     { label: "Flytta till", icon: FolderInput, items: parentChoices(folder) },
     { type: "separator" },
     {
       label: "Byt namn…",
       icon: Pencil,
-      onSelect: () => {
-        setFolderName(folder.name);
-        setDialog({ type: "folder", folder });
-      },
+      onSelect: () => setDialog({ type: "folder", folder }),
     },
     {
       label: "Ta bort mapp…",
@@ -998,10 +986,7 @@ export default function App() {
             <IconButton
               icon={Plus}
               label="Skapa mapp"
-              onClick={() => {
-                setFolderName("");
-                setDialog({ type: "folder" });
-              }}
+              onClick={() => setDialog({ type: "folder" })}
             />
           </div>
           <nav aria-label="Mappar">
@@ -1475,50 +1460,14 @@ export default function App() {
       />
 
       {dialog?.type === "folder" && (
-        <Modal
-          title={dialog.folder ? "Hantera mapp" : dialog.parent ? "Ny undermapp" : "Ny mapp"}
+        <FolderDialog
+          folder={dialog.folder}
+          parent={dialog.parent}
+          busy={busy}
+          onSave={saveFolder}
+          onDelete={(folder) => setDialog({ type: "deleteFolder", folder })}
           onClose={() => !busy && setDialog(null)}
-        >
-          <form onSubmit={saveFolder}>
-            <label className="field-label" htmlFor="folder-name">
-              Mappnamn
-            </label>
-            <input
-              id="folder-name"
-              className="text-input"
-              autoFocus
-              maxLength={80}
-              required
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-              placeholder="Till exempel Resor"
-            />
-            <div className="modal-actions">
-              {dialog.folder && (
-                <button
-                  type="button"
-                  className="text-button danger-text"
-                  onClick={() =>
-                    dialog.folder && setDialog({ type: "deleteFolder", folder: dialog.folder })
-                  }
-                >
-                  Ta bort mapp
-                </button>
-              )}
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={busy}
-                onClick={() => setDialog(null)}
-              >
-                Avbryt
-              </button>
-              <button className="primary-button" disabled={busy || !folderName.trim()}>
-                {busy ? "Sparar…" : dialog.folder ? "Spara namn" : "Skapa mapp"}
-              </button>
-            </div>
-          </form>
-        </Modal>
+        />
       )}
       {(dialog?.type === "deleteFolder" ||
         dialog?.type === "deleteNote" ||
@@ -1569,54 +1518,15 @@ export default function App() {
       {menu && <PopupMenu {...menu} onClose={closeMenu} />}
       <Tooltip />
       {dialog?.type === "link" && (
-        <Modal
-          title={dialog.current ? "Redigera länk" : "Lägg till länk"}
+        <LinkDialog
+          current={dialog.current}
+          onApply={(input) => {
+            const apply = dialog.apply;
+            setDialog(null);
+            requestAnimationFrame(() => apply(input));
+          }}
           onClose={() => setDialog(null)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const apply = dialog.apply;
-              setDialog(null);
-              requestAnimationFrame(() => apply(linkUrl));
-            }}
-          >
-            <label className="field-label" htmlFor="link-url">
-              Adress
-            </label>
-            <input
-              id="link-url"
-              className="text-input"
-              type="url"
-              autoFocus
-              maxLength={2000}
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="https://exempel.se"
-            />
-            <div className="modal-actions">
-              {dialog.current && (
-                <button
-                  type="button"
-                  className="text-button danger-text"
-                  onClick={() => {
-                    const apply = dialog.apply;
-                    setDialog(null);
-                    requestAnimationFrame(() => apply(""));
-                  }}
-                >
-                  Ta bort länk
-                </button>
-              )}
-              <button type="button" className="secondary-button" onClick={() => setDialog(null)}>
-                Avbryt
-              </button>
-              <button className="primary-button" disabled={!linkUrl.trim()}>
-                Spara
-              </button>
-            </div>
-          </form>
-        </Modal>
+        />
       )}
       {dialog?.type === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
     </div>
