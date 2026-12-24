@@ -81,6 +81,15 @@ export async function importBackup(data: Snapshot): Promise<void> {
   writePreview(stored);
 }
 
+/**
+ * Reads Noot 1.x's NeDB files from %APPDATA%\Noot\Noot_save without changing them. Null when
+ * they are not found, and always in the browser preview.
+ */
+export async function readLegacyNoot(): Promise<Record<string, string> | null> {
+  if (!native) return null;
+  return invoke<Record<string, string> | null>("read_legacy_noot");
+}
+
 /** Asks where to save a backup and saves it. Returns the path, or null if cancelled. */
 export async function exportBackup(): Promise<string | null> {
   if (!native) notInPreview();

@@ -249,5 +249,25 @@ export const sv: Record<string, string> = {
   "System follows the language Windows uses.": "System följer språket i Windows.",
 
   // Import from Noot 1.x
+  "Invalid database line {line}. The import was stopped.":
+    "Ogiltig databasrad {line}. Importen avbröts.",
+  "The drawing has an unknown format.": "Ritningen har ett okänt format.",
+  "Imported drawing": "Importerad ritning",
+  "Choose categories.db and tasks.db, and folders.db and paintings.db if they are in Noot_save.":
+    "Välj categories.db och tasks.db samt folders.db och paintings.db om de finns i Noot_save.",
+  "Untitled folder": "Namnlös mapp",
+  "Recovered notes": "Återställda anteckningar",
+  Drawing: "Ritning",
+  "Everything from the old Noot has already been imported.":
+    "Allt från gamla Noot är redan importerat.",
+  "the old Noot": "gamla Noot",
+  "Could not find the old Noot. Choose the files in %APPDATA%\\Noot\\Noot_save.":
+    "Hittade inte gamla Noot automatiskt. Välj filerna i %APPDATA%\\Noot\\Noot_save.",
+  "{file} is larger than 50 MB.": "{file} är större än 50 MB.",
+  "{n} selected files": "{n} valda filer",
+  "Import from the old Noot?": "Importera från gamla Noot?",
+  "{notes} and {folders} will be added from {file}. Your existing notes are kept, and anything already imported is skipped. The old Noot is not changed.":
+    "{notes} och {folders} läggs till från {file}. Dina befintliga anteckningar behålls, och det som redan har importerats hoppas över. Gamla Noot ändras inte.",
+  "Import from the old Noot": "Importera från gamla Noot",
   "A file from the old Noot is larger than 50 MB.": "En fil från gamla Noot är större än 50 MB.",
 };
