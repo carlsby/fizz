@@ -67,16 +67,6 @@ You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
 Notes are saved in `%APPDATA%\se.carlsby.noot.next\noot.sqlite3` on Windows. Use **Inställningar → Exportera säkerhetskopia** for a portable backup.
 
-### Moving from Noot 1.x
-
-Open **Inställningar → Importera från gamla Noot**. The app reads `%APPDATA%\Noot\Noot_save` directly, or lets you pick the `.db` files yourself.
-
-- Each old list becomes a note with a checklist, and drawings become embedded images.
-- Folders and subfolders keep their structure.
-- You can import more than once. Only missing notes are added, and edited notes are never overwritten.
-
-`node scripts/convert-legacy.mjs <Noot_save folder>` does the same conversion to a JSON file.
-
 ## Security
 
 - Stored notes are rendered without interpreting raw HTML. The only exception is a bare `<u>` for underline.
@@ -95,9 +85,7 @@ src/Tooltip.jsx        Shared tooltip
 src/data.js            Tauri calls, browser preview and backup validation
 src/folders.js         Folder hierarchy
 src/place.js           Last open note and folder
-src/legacy.js          Import from Noot 1.x
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
-scripts/               Start, build and conversion scripts
 tests/                 JavaScript tests
 ```
 

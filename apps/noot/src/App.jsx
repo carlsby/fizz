@@ -38,7 +38,6 @@ import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
 import { version } from "../package.json";
 import { readPlace, resolvePlace, writePlace } from "./place";
 import { api, native, newId, plainText, prepareBackup } from "./data";
-import { prepareLegacyImport } from "./legacy";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
 import RichEditor from "./RichEditor";
 import { Tooltip } from "./Tooltip";
@@ -200,7 +199,6 @@ export default function App() {
   const editorHandle = useRef(null);
   const titleRef = useRef(null);
   const fileRef = useRef(null);
-  const legacyRef = useRef(null);
   const pending = useRef(new Map());
   const saving = useRef(null);
   const timer = useRef(null);
@@ -639,40 +637,6 @@ export default function App() {
       if (file.size > 20_000_000) throw new Error("Filen får vara högst 20 MB.");
       const imported = prepareBackup(JSON.parse(await file.text()));
       setDialog({ type: "import", imported, fileName: file.name });
-    });
-  };
-  const startLegacyImport = (files, source) => {
-    const imported = prepareLegacyImport(files, dataRef.current);
-    if (!imported.notes.length && !imported.folders.length) {
-      notify("Allt från gamla Noot är redan importerat.", "info");
-      return;
-    }
-    setDialog({ type: "import", imported, fileName: source, legacy: true });
-  };
-  const importLegacy = () =>
-    run(async () => {
-      await flush();
-      if (native) {
-        const files = await api("read_legacy_noot");
-        if (files) return startLegacyImport(files, "gamla Noot");
-        notify(
-          "Hittade inte gamla Noot automatiskt. Välj filerna i %APPDATA%\\Noot\\Noot_save.",
-          "info",
-        );
-      }
-      legacyRef.current?.click();
-    });
-  const importLegacyFiles = (e) => {
-    const list = [...(e.target.files || [])];
-    e.target.value = "";
-    if (!list.length) return;
-    run(async () => {
-      const files = {};
-      for (const file of list) {
-        if (file.size > 50_000_000) throw new Error(`${file.name} är större än 50 MB.`);
-        files[file.name.toLowerCase()] = await file.text();
-      }
-      startLegacyImport(files, `${list.length} valda filer`);
     });
   };
   const confirmAction = () =>
@@ -1529,14 +1493,6 @@ export default function App() {
         className="hidden"
         onChange={importFile}
       />
-      <input
-        ref={legacyRef}
-        type="file"
-        multiple
-        accept=".db"
-        className="hidden"
-        onChange={importLegacyFiles}
-      />
 
       {dialog?.type === "folder" && (
         <Modal
@@ -1589,9 +1545,7 @@ export default function App() {
               ? "Ta bort mappen?"
               : dialog.type === "deleteNote"
                 ? "Radera anteckningen permanent?"
-                : dialog.legacy
-                  ? "Importera från gamla Noot?"
-                  : "Importera säkerhetskopia?"
+                : "Importera säkerhetskopia?"
           }
           onClose={() => !busy && setDialog(null)}
         >
@@ -1600,9 +1554,7 @@ export default function App() {
               ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2).name}”` : "upp till översta nivån"}.`
               : dialog.type === "deleteNote"
                 ? `”${dialog.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
-                : dialog.legacy
-                  ? `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls, och det som redan har importerats hoppas över. Gamla Noot ändras inte.`
-                  : `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
+                : `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
           </p>
           <div className="modal-actions">
             <button className="secondary-button" disabled={busy} onClick={() => setDialog(null)}>
@@ -1683,10 +1635,6 @@ export default function App() {
               >
                 <ArrowUpFromLine size={16} />
                 Importera
-              </button>
-              <button className="secondary-button" disabled={busy} onClick={importLegacy}>
-                <ArrowUpFromLine size={16} />
-                Importera från gamla Noot
               </button>
             </div>
           </div>
