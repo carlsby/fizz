@@ -6,13 +6,17 @@ import { ACCENTS, SHORTCUT_LABELS } from "@/stores/settings";
 import { RESOLVERS } from "@/features/dns/resolvers";
 
 // Every app source file as text (tests excluded).
-const SOURCES = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SOURCES = import.meta.glob(
+  ["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts", "!../**/*.test.tsx"],
+  { query: "?raw", import: "default", eager: true },
+) as Record<string, string>;
 
 /** Every literal passed to t("…") in the app. */
 function literalKeys(): Set<string> {
   const keys = new Set<string>();
   for (const text of Object.values(SOURCES)) {
-    for (const m of text.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`));
+    for (const m of text.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g))
+      keys.add(JSON.parse(`"${m[1]}"`));
   }
   return keys;
 }
@@ -38,7 +42,11 @@ describe("Swedish translations", () => {
   });
 
   it("keep the same {placeholders} as the English text", () => {
-    const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+    const names = (s: string) =>
+      [...s.matchAll(/\{(\w+)\}/g)]
+        .map((m) => m[1])
+        .sort()
+        .join(",");
     const wrong = Object.entries(sv).filter(([en, text]) => names(en) !== names(text));
     expect(wrong).toEqual([]);
   });

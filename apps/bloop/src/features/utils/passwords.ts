@@ -55,7 +55,8 @@ export function generatePin(length: number): string {
 }
 
 /** Entropy in bits for a uniformly random string. */
-export const entropyBits = (alphabet: number, length: number) => (alphabet > 1 ? length * Math.log2(alphabet) : 0);
+export const entropyBits = (alphabet: number, length: number) =>
+  alphabet > 1 ? length * Math.log2(alphabet) : 0;
 
 export function strength(bits: number): { label: string; level: 0 | 1 | 2 | 3 } {
   if (bits < 50) return { label: "Weak", level: 0 };

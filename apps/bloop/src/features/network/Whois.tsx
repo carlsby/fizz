@@ -26,7 +26,10 @@ export default function Whois({ tabId }: ToolProps) {
   const history = useHistory<{ q: string; summary?: string }>("whois", 80);
 
   const run = async (raw = query) => {
-    const q = raw.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const q = raw
+      .trim()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "");
     if (!q) return;
     setLoading(true);
     setError(null);
@@ -53,53 +56,114 @@ export default function Whois({ tabId }: ToolProps) {
 
   const s = useMemo(() => (hops ? parseWhois(hops.map((h) => h.response)) : null), [hops]);
   const days = daysUntil(s?.expires);
-  const facts: [string, React.ReactNode][] = s ? ([
-    ["Registrar", s.registrar],
-    ["Organization", s.organization],
-    ["Address block", s.network && <span className="mono">{s.network}</span>],
-    ["Net name", s.netName],
-    ["Country", s.country],
-    ["Registered", s.created && fmtDate(s.created)],
-    ["Updated", s.updated && fmtDate(s.updated)],
-    ["Expires", s.expires && <span className={cn(days !== null && days < 30 && "text-danger")}>{fmtDate(s.expires)}{days !== null && <span className="ml-2 text-subtle">({t("{n} days", { n: days })})</span>}</span>],
-    ["DNSSEC", s.dnssec],
-  ] as [string, React.ReactNode][]).filter(([, v]) => v) : [];
+  const facts: [string, React.ReactNode][] = s
+    ? (
+        [
+          ["Registrar", s.registrar],
+          ["Organization", s.organization],
+          ["Address block", s.network && <span className="mono">{s.network}</span>],
+          ["Net name", s.netName],
+          ["Country", s.country],
+          ["Registered", s.created && fmtDate(s.created)],
+          ["Updated", s.updated && fmtDate(s.updated)],
+          [
+            "Expires",
+            s.expires && (
+              <span className={cn(days !== null && days < 30 && "text-danger")}>
+                {fmtDate(s.expires)}
+                {days !== null && (
+                  <span className="ml-2 text-subtle">({t("{n} days", { n: days })})</span>
+                )}
+              </span>
+            ),
+          ],
+          ["DNSSEC", s.dnssec],
+        ] as [string, React.ReactNode][]
+      ).filter(([, v]) => v)
+    : [];
 
   return (
     <>
-      <ToolHeader toolId="whois"><HistoryButton tabId={tabId} /></ToolHeader>
+      <ToolHeader toolId="whois">
+        <HistoryButton tabId={tabId} />
+      </ToolHeader>
       <div className="toolbar">
-        <input className="input input-mono h-[30px] min-w-[220px] flex-1" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run()} placeholder={t("example.com, 8.8.8.8 or AS13335")} spellCheck={false} autoFocus />
-        <button className="btn btn-primary h-[30px] px-3.5" onClick={() => run()} disabled={loading}>{loading ? <Spinner size={13} className="text-accent-fg" /> : <Play size={13} />}{" "}{t("Look up")}</button>
+        <input
+          className="input input-mono h-[30px] min-w-[220px] flex-1"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && run()}
+          placeholder={t("example.com, 8.8.8.8 or AS13335")}
+          spellCheck={false}
+          autoFocus
+        />
+        <button
+          className="btn btn-primary h-[30px] px-3.5"
+          onClick={() => run()}
+          disabled={loading}
+        >
+          {loading ? <Spinner size={13} className="text-accent-fg" /> : <Play size={13} />}{" "}
+          {t("Look up")}
+        </button>
       </div>
       {error && <ErrorBanner message={error} onClose={() => setError(null)} />}
       <WithHistory
         tabId={tabId}
         history={history}
-        onPick={(p) => { setQuery(p.q); run(p.q); }}
+        onPick={(p) => {
+          setQuery(p.q);
+          run(p.q);
+        }}
         primary={(h) => h.payload.q}
         secondary={(h) => h.payload.summary}
       >
         <div className="min-h-0 flex-1 overflow-auto">
           {!hops && !loading && (
             <EmptyState icon={<Globe size={20} />} title={t("WHOIS")}>
-              {t("Asks whois.iana.org and follows the referrals to the registry and the registrar, so you see who holds a domain, IP range or AS number.")}
+              {t(
+                "Asks whois.iana.org and follows the referrals to the registry and the registrar, so you see who holds a domain, IP range or AS number.",
+              )}
             </EmptyState>
           )}
-          {!hops && loading && <div className="grid h-full place-items-center"><Spinner size={18} /></div>}
+          {!hops && loading && (
+            <div className="grid h-full place-items-center">
+              <Spinner size={18} />
+            </div>
+          )}
           {hops && s && (
             <>
               {facts.length > 0 && (
                 <div className="grid gap-8 border-b border-line p-4 lg:grid-cols-2">
                   <dl className="kv selectable">
-                    {facts.map(([k, v]) => <div key={k} className="contents"><dt>{t(k)}</dt><dd>{v}</dd></div>)}
+                    {facts.map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt>{t(k)}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
                   </dl>
                   <div className="flex flex-col gap-5">
                     {s.nameServers.length > 0 && (
-                      <div><div className="label mb-1.5">{t("Name servers")}</div><div className="mono selectable grid gap-0.5 text-[12.5px]">{s.nameServers.map((n) => <span key={n}>{n}</span>)}</div></div>
+                      <div>
+                        <div className="label mb-1.5">{t("Name servers")}</div>
+                        <div className="mono selectable grid gap-0.5 text-[12.5px]">
+                          {s.nameServers.map((n) => (
+                            <span key={n}>{n}</span>
+                          ))}
+                        </div>
+                      </div>
                     )}
                     {s.status.length > 0 && (
-                      <div><div className="label mb-1.5">{t("Status")}</div><div className="flex flex-wrap gap-1">{s.status.map((x) => <span key={x} className="badge">{x}</span>)}</div></div>
+                      <div>
+                        <div className="label mb-1.5">{t("Status")}</div>
+                        <div className="flex flex-wrap gap-1">
+                          {s.status.map((x) => (
+                            <span key={x} className="badge">
+                              {x}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -108,13 +172,25 @@ export default function Whois({ tabId }: ToolProps) {
                 const isOpen = open.includes(i);
                 return (
                   <div key={i} className="border-b border-line">
-                    <div className="pane-header sticky top-0 z-[1] cursor-pointer" onClick={() => setOpen(isOpen ? open.filter((x) => x !== i) : [...open, i])}>
-                      <ChevronRight size={12} className={cn("text-subtle transition-transform", isOpen && "rotate-90")} />
+                    <div
+                      className="pane-header sticky top-0 z-[1] cursor-pointer"
+                      onClick={() => setOpen(isOpen ? open.filter((x) => x !== i) : [...open, i])}
+                    >
+                      <ChevronRight
+                        size={12}
+                        className={cn("text-subtle transition-transform", isOpen && "rotate-90")}
+                      />
                       <span className="mono text-[12px]">{hop.server}</span>
-                      <span className="text-[11px] text-subtle">{i === 0 ? "IANA" : i === hops.length - 1 ? "most specific" : "referral"}</span>
-                      <span className="ml-auto" onClick={(e) => e.stopPropagation()}><CopyButton text={hop.response} /></span>
+                      <span className="text-[11px] text-subtle">
+                        {i === 0 ? "IANA" : i === hops.length - 1 ? "most specific" : "referral"}
+                      </span>
+                      <span className="ml-auto" onClick={(e) => e.stopPropagation()}>
+                        <CopyButton text={hop.response} />
+                      </span>
                     </div>
-                    {isOpen && <pre className="log selectable p-3 text-[12px]">{hop.response.trim()}</pre>}
+                    {isOpen && (
+                      <pre className="log selectable p-3 text-[12px]">{hop.response.trim()}</pre>
+                    )}
                   </div>
                 );
               })}

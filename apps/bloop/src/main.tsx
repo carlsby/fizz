@@ -22,7 +22,11 @@ bootstrap()
     );
     // The window starts hidden to avoid a white flash; show it once React has painted.
     requestAnimationFrame(() => {
-      getCurrentWindow().show().catch(() => {});
-      getCurrentWindow().setFocus().catch(() => {});
+      getCurrentWindow()
+        .show()
+        .catch(() => {});
+      getCurrentWindow()
+        .setFocus()
+        .catch(() => {});
     });
   });

@@ -21,7 +21,10 @@ interface WorkspaceState {
   /** Per-tab tool state (inputs, editor contents...). */
   tabState: Record<string, Record<string, unknown>>;
 
-  openTool: (toolId: string, opts?: { newTab?: boolean; state?: Record<string, unknown> }) => string;
+  openTool: (
+    toolId: string,
+    opts?: { newTab?: boolean; state?: Record<string, unknown> },
+  ) => string;
   closeTab: (id: string) => void;
   closeOthers: (id: string) => void;
   reopenTab: () => void;
@@ -56,7 +59,9 @@ export const useWorkspace = create<WorkspaceState>()(
         if (existing) {
           set((s) => ({
             activeTabId: existing.id,
-            tabState: opts?.state ? { ...s.tabState, [existing.id]: { ...s.tabState[existing.id], ...opts.state } } : s.tabState,
+            tabState: opts?.state
+              ? { ...s.tabState, [existing.id]: { ...s.tabState[existing.id], ...opts.state } }
+              : s.tabState,
           }));
           return existing.id;
         }
@@ -85,7 +90,8 @@ export const useWorkspace = create<WorkspaceState>()(
           // Keep closed tab state briefly so "reopen closed tab" restores it.
           const closedTabs = [closed, ...s.closedTabs].slice(0, 10);
           for (const k of Object.keys(tabState)) {
-            if (!tabs.some((t) => t.id === k) && !closedTabs.some((t) => t.id === k)) delete tabState[k];
+            if (!tabs.some((t) => t.id === k) && !closedTabs.some((t) => t.id === k))
+              delete tabState[k];
           }
           return { tabs, activeTabId, closedTabs, tabState };
         }),
@@ -118,17 +124,24 @@ export const useWorkspace = create<WorkspaceState>()(
         }),
       toggleFavorite: (toolId) =>
         set((s) => ({
-          favorites: s.favorites.includes(toolId) ? s.favorites.filter((f) => f !== toolId) : [...s.favorites, toolId],
+          favorites: s.favorites.includes(toolId)
+            ? s.favorites.filter((f) => f !== toolId)
+            : [...s.favorites, toolId],
         })),
       setTabState: (tabId, key, value) =>
-        set((s) => ({ tabState: { ...s.tabState, [tabId]: { ...s.tabState[tabId], [key]: value } } })),
+        set((s) => ({
+          tabState: { ...s.tabState, [tabId]: { ...s.tabState[tabId], [key]: value } },
+        })),
       setSidebarWidth: (w) => set({ sidebarWidth: Math.round(Math.min(420, Math.max(180, w))) }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       toggleGroup: (g) =>
         set((s) => ({
-          collapsedGroups: s.collapsedGroups.includes(g) ? s.collapsedGroups.filter((x) => x !== g) : [...s.collapsedGroups, g],
+          collapsedGroups: s.collapsedGroups.includes(g)
+            ? s.collapsedGroups.filter((x) => x !== g)
+            : [...s.collapsedGroups, g],
         })),
-      setTerminal: (open, height) => set((s) => ({ terminalOpen: open, terminalHeight: height ?? s.terminalHeight })),
+      setTerminal: (open, height) =>
+        set((s) => ({ terminalOpen: open, terminalHeight: height ?? s.terminalHeight })),
     }),
     {
       name: "bloop.workspace",

@@ -8,12 +8,12 @@ The interface is in English and Swedish. See [Stack](#stack) for what it is buil
 
 ## Features
 
-| Area | Tools |
-| --- | --- |
-| **DNS** | **DNS Lookup** queries all record types by default (A, AAAA, CNAME, MX, TXT, NS, SOA, CAA, SRV; PTR for IP addresses) through Bloop's own resolver, `nslookup` or `Resolve-DnsName`. **WHOIS** starts at whois.iana.org, follows the referrals and summarises registrar, dates, name servers and status. Both keep a history. |
-| **Network** | **Public IP** shows your IPv4 and IPv6 addresses. **Network Devices** lists everything on your local network (see below). |
-| **Utilities** | Command Runner (live output, history, side-by-side comparison of two shells), Password Generator, Snippets, Markdown Preview, Timestamp Converter |
-| **Shell** | Tabs that keep their state, middle-click to close, command palette (`Ctrl+K`), integrated terminal, settings |
+| Area          | Tools                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **DNS**       | **DNS Lookup** queries all record types by default (A, AAAA, CNAME, MX, TXT, NS, SOA, CAA, SRV; PTR for IP addresses) through Bloop's own resolver, `nslookup` or `Resolve-DnsName`. **WHOIS** starts at whois.iana.org, follows the referrals and summarises registrar, dates, name servers and status. Both keep a history. |
+| **Network**   | **Public IP** shows your IPv4 and IPv6 addresses. **Network Devices** lists everything on your local network (see below).                                                                                                                                                                                                     |
+| **Utilities** | Command Runner (live output, history, side-by-side comparison of two shells), Password Generator, Snippets, Markdown Preview, Timestamp Converter                                                                                                                                                                             |
+| **Shell**     | Tabs that keep their state, middle-click to close, command palette (`Ctrl+K`), integrated terminal, settings                                                                                                                                                                                                                  |
 
 ### Network Devices
 
@@ -107,15 +107,15 @@ src-tauri/src/            Rust backend
 
 ## Stack
 
-| | | Used for |
-| --- | --- | --- |
-| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" /> | **Tauri 2** | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs and the installer |
-| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust** | Everything that talks to the computer and network: DNS, WHOIS, network scan, terminals, commands, database |
-| <img src="https://cdn.simpleicons.org/react" width="20" alt="" /> | **React** | The interface: tools, tabs, sidebar and settings |
-| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" /> | **TypeScript** | The language the interface is written in |
-| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" /> | **Vite** | Builds the interface, with hot reload during development |
-| <img src="https://cdn.simpleicons.org/tailwindcss" width="20" alt="" /> | **Tailwind CSS** | Styling, light and dark theme |
-| <img src="https://raw.githubusercontent.com/pmndrs/zustand/main/docs/bear.jpg" width="20" alt="" /> | **Zustand** | App state while it runs: settings, open tabs, terminal sessions |
-| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" /> | **SQLite** | Keeps settings, tabs, history, snippets and saved commands between restarts |
-| <img src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" width="20" alt="" /> | **Monaco** | The VS Code editor, used in Snippets and Markdown Preview |
-| <img src="https://raw.githubusercontent.com/xtermjs/xtermjs.org/master/images/favicon.png" width="20" alt="" /> | **xterm.js** | Draws the terminal panel; Rust runs the shell behind it |
+|                                                                                                                  |                  | Used for                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" />                                                | **Tauri 2**      | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs and the installer     |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" />                                          | **Rust**         | Everything that talks to the computer and network: DNS, WHOIS, network scan, terminals, commands, database |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" />                                                | **React**        | The interface: tools, tabs, sidebar and settings                                                           |
+| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" />                                           | **TypeScript**   | The language the interface is written in                                                                   |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" />                                                 | **Vite**         | Builds the interface, with hot reload during development                                                   |
+| <img src="https://cdn.simpleicons.org/tailwindcss" width="20" alt="" />                                          | **Tailwind CSS** | Styling, light and dark theme                                                                              |
+| <img src="https://raw.githubusercontent.com/pmndrs/zustand/main/docs/bear.jpg" width="20" alt="" />              | **Zustand**      | App state while it runs: settings, open tabs, terminal sessions                                            |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" />                                               | **SQLite**       | Keeps settings, tabs, history, snippets and saved commands between restarts                                |
+| <img src="https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" width="20" alt="" /> | **Monaco**       | The VS Code editor, used in Snippets and Markdown Preview                                                  |
+| <img src="https://raw.githubusercontent.com/xtermjs/xtermjs.org/master/images/favicon.png" width="20" alt="" />  | **xterm.js**     | Draws the terminal panel; Rust runs the shell behind it                                                    |

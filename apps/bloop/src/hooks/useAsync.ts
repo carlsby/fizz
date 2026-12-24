@@ -9,25 +9,28 @@ export function useAsync<A extends unknown[], R>(fn: (...args: A) => Promise<R>)
   const [loading, setLoading] = useState(false);
   const seq = useRef(0);
 
-  const run = useCallback(async (...args: A) => {
-    const id = ++seq.current;
-    setLoading(true);
-    setError(null);
-    setErrorKind(null);
-    try {
-      const r = await fn(...args);
-      if (id === seq.current) setData(r);
-      return r;
-    } catch (e) {
-      if (id === seq.current) {
-        setError(errorMessage(e));
-        setErrorKind(isAppError(e) ? e.kind : "other");
+  const run = useCallback(
+    async (...args: A) => {
+      const id = ++seq.current;
+      setLoading(true);
+      setError(null);
+      setErrorKind(null);
+      try {
+        const r = await fn(...args);
+        if (id === seq.current) setData(r);
+        return r;
+      } catch (e) {
+        if (id === seq.current) {
+          setError(errorMessage(e));
+          setErrorKind(isAppError(e) ? e.kind : "other");
+        }
+        return null;
+      } finally {
+        if (id === seq.current) setLoading(false);
       }
-      return null;
-    } finally {
-      if (id === seq.current) setLoading(false);
-    }
-  }, [fn]);
+    },
+    [fn],
+  );
 
   return { data, error, errorKind, loading, run, setData, setError };
 }

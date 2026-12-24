@@ -49,7 +49,17 @@ function useEditorOptions(): Monaco.editor.IStandaloneEditorConstructionOptions 
   };
 }
 
-export function Editor({ value, onChange, language = "plaintext", readOnly, markers, onMount, placeholder, wordWrap, lineNumbers = true }: EditorProps) {
+export function Editor({
+  value,
+  onChange,
+  language = "plaintext",
+  readOnly,
+  markers,
+  onMount,
+  placeholder,
+  wordWrap,
+  lineNumbers = true,
+}: EditorProps) {
   const options = useEditorOptions();
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<typeof Monaco | null>(null);
@@ -61,23 +71,30 @@ export function Editor({ value, onChange, language = "plaintext", readOnly, mark
   };
 
   useEffect(() => {
-    const editor = editorRef.current, monaco = monacoRef.current;
+    const editor = editorRef.current,
+      monaco = monacoRef.current;
     const model = editor?.getModel();
     if (!monaco || !model) return;
-    monaco.editor.setModelMarkers(model, "bloop", (markers ?? []).map((m) => ({
-      severity: monaco.MarkerSeverity.Error,
-      message: m.message,
-      startLineNumber: m.line,
-      startColumn: m.column,
-      endLineNumber: m.line,
-      endColumn: m.column + 1,
-    })));
+    monaco.editor.setModelMarkers(
+      model,
+      "bloop",
+      (markers ?? []).map((m) => ({
+        severity: monaco.MarkerSeverity.Error,
+        message: m.message,
+        startLineNumber: m.line,
+        startColumn: m.column,
+        endLineNumber: m.line,
+        endColumn: m.column + 1,
+      })),
+    );
   }, [markers, value]);
 
   return (
     <div className="relative min-h-0 flex-1">
       {placeholder && !value && (
-        <div className="pointer-events-none absolute left-[52px] top-[8px] z-10 font-mono text-[12.5px] text-subtle">{placeholder}</div>
+        <div className="pointer-events-none absolute left-[52px] top-[8px] z-10 font-mono text-[12.5px] text-subtle">
+          {placeholder}
+        </div>
       )}
       <MonacoEditor
         value={value}
@@ -98,9 +115,22 @@ export function Editor({ value, onChange, language = "plaintext", readOnly, mark
   );
 }
 
-export function DiffEditor({ original, modified, language = "plaintext", sideBySide = true, onChangeOriginal, onChangeModified, ignoreWhitespace }: {
-  original: string; modified: string; language?: string; sideBySide?: boolean;
-  onChangeOriginal?: (v: string) => void; onChangeModified?: (v: string) => void; ignoreWhitespace?: boolean;
+export function DiffEditor({
+  original,
+  modified,
+  language = "plaintext",
+  sideBySide = true,
+  onChangeOriginal,
+  onChangeModified,
+  ignoreWhitespace,
+}: {
+  original: string;
+  modified: string;
+  language?: string;
+  sideBySide?: boolean;
+  onChangeOriginal?: (v: string) => void;
+  onChangeModified?: (v: string) => void;
+  ignoreWhitespace?: boolean;
 }) {
   const options = useEditorOptions();
   const subs = useRef<Monaco.IDisposable[]>([]);
@@ -116,8 +146,20 @@ export function DiffEditor({ original, modified, language = "plaintext", sideByS
         theme="bloop"
         loading={<Spinner />}
         onMount={(editor) => {
-          subs.current.push(editor.getOriginalEditor().onDidChangeModelContent(() => cbs.current.onChangeOriginal?.(editor.getOriginalEditor().getValue())));
-          subs.current.push(editor.getModifiedEditor().onDidChangeModelContent(() => cbs.current.onChangeModified?.(editor.getModifiedEditor().getValue())));
+          subs.current.push(
+            editor
+              .getOriginalEditor()
+              .onDidChangeModelContent(() =>
+                cbs.current.onChangeOriginal?.(editor.getOriginalEditor().getValue()),
+              ),
+          );
+          subs.current.push(
+            editor
+              .getModifiedEditor()
+              .onDidChangeModelContent(() =>
+                cbs.current.onChangeModified?.(editor.getModifiedEditor().getValue()),
+              ),
+          );
         }}
         options={{
           ...options,

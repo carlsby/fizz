@@ -4,8 +4,12 @@ const db = new Map<string, string>();
 vi.mock("./ipc", () => ({
   dbApi: {
     kvGet: vi.fn(async (k: string) => db.get(k) ?? null),
-    kvSet: vi.fn(async (k: string, v: string) => { db.set(k, v); }),
-    kvRemove: vi.fn(async (k: string) => { db.delete(k); }),
+    kvSet: vi.fn(async (k: string, v: string) => {
+      db.set(k, v);
+    }),
+    kvRemove: vi.fn(async (k: string) => {
+      db.delete(k);
+    }),
   },
 }));
 
@@ -13,8 +17,15 @@ import { dbApi } from "./ipc";
 import { flushStorage, sqliteStorage } from "./storage";
 
 describe("sqliteStorage", () => {
-  beforeEach(() => { db.clear(); vi.useFakeTimers(); vi.mocked(dbApi.kvSet).mockClear(); });
-  afterEach(async () => { await flushStorage(); vi.useRealTimers(); });
+  beforeEach(() => {
+    db.clear();
+    vi.useFakeTimers();
+    vi.mocked(dbApi.kvSet).mockClear();
+  });
+  afterEach(async () => {
+    await flushStorage();
+    vi.useRealTimers();
+  });
 
   it("debounces writes and only stores the last value", async () => {
     const s = sqliteStorage<{ n: number }>();

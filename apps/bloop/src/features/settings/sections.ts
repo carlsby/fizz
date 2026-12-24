@@ -1,5 +1,16 @@
 /** Settings sections, shared with the command palette so a search can jump straight to one. */
-export const SECTIONS = ["Appearance", "Language", "Editor", "Terminal", "DNS", "Keyboard shortcuts", "Sidebar", "Startup", "History & data", "About"] as const;
+export const SECTIONS = [
+  "Appearance",
+  "Language",
+  "Editor",
+  "Terminal",
+  "DNS",
+  "Keyboard shortcuts",
+  "Sidebar",
+  "Startup",
+  "History & data",
+  "About",
+] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
 
 /** Extra search words per section, in both languages. */

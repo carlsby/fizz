@@ -11,7 +11,10 @@ export function useHistory<T = unknown>(kind: string, limit = 50) {
   const keep = useSettings((s) => s.historyLimit);
 
   const reload = useCallback(() => {
-    dbApi.historyList<T>(kind, limit).then(setEntries).catch(() => setEntries([]));
+    dbApi
+      .historyList<T>(kind, limit)
+      .then(setEntries)
+      .catch(() => setEntries([]));
   }, [kind, limit]);
 
   useEffect(() => {
@@ -19,19 +22,33 @@ export function useHistory<T = unknown>(kind: string, limit = 50) {
     const set = listeners.get(kind) ?? new Set();
     set.add(reload);
     listeners.set(kind, set);
-    return () => { set.delete(reload); };
+    return () => {
+      set.delete(reload);
+    };
   }, [kind, reload]);
 
   const notify = useCallback(() => listeners.get(kind)?.forEach((fn) => fn()), [kind]);
 
-  const add = useCallback(async (title: string, payload: T) => {
-    if (!enabled) return;
-    await dbApi.historyAdd(kind, title, payload, keep);
-    notify();
-  }, [kind, enabled, keep, notify]);
+  const add = useCallback(
+    async (title: string, payload: T) => {
+      if (!enabled) return;
+      await dbApi.historyAdd(kind, title, payload, keep);
+      notify();
+    },
+    [kind, enabled, keep, notify],
+  );
 
-  const remove = useCallback(async (id: number) => { await dbApi.historyDelete(id); notify(); }, [notify]);
-  const clear = useCallback(async () => { await dbApi.historyClear(kind); notify(); }, [kind, notify]);
+  const remove = useCallback(
+    async (id: number) => {
+      await dbApi.historyDelete(id);
+      notify();
+    },
+    [notify],
+  );
+  const clear = useCallback(async () => {
+    await dbApi.historyClear(kind);
+    notify();
+  }, [kind, notify]);
 
   return { entries, add, remove, clear, reload };
 }

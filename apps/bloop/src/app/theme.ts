@@ -33,8 +33,14 @@ export function installThemeListeners() {
   media.addEventListener("change", applyTheme);
   useSettings.subscribe((s, prev) => {
     if (
-      s.theme !== prev.theme || s.accent !== prev.accent || s.uiFont !== prev.uiFont || s.editorFont !== prev.editorFont ||
-      s.editorFontSize !== prev.editorFontSize || s.uiScale !== prev.uiScale || s.reduceMotion !== prev.reduceMotion
-    ) applyTheme();
+      s.theme !== prev.theme ||
+      s.accent !== prev.accent ||
+      s.uiFont !== prev.uiFont ||
+      s.editorFont !== prev.editorFont ||
+      s.editorFontSize !== prev.editorFontSize ||
+      s.uiScale !== prev.uiScale ||
+      s.reduceMotion !== prev.reduceMotion
+    )
+      applyTheme();
   });
 }

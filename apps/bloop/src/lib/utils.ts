@@ -7,9 +7,12 @@ export function cn(...parts: (string | false | null | undefined)[]) {
 
 export function envLabel(env: ExecEnv): string {
   switch (env.kind) {
-    case "powershell": return "PowerShell";
-    case "cmd": return t("Command Prompt");
-    case "wsl": return env.distro;
+    case "powershell":
+      return "PowerShell";
+    case "cmd":
+      return t("Command Prompt");
+    case "wsl":
+      return env.distro;
   }
 }
 
@@ -40,7 +43,10 @@ export function formatMs(ms: number): string {
 export function formatTtl(sec: number): string {
   if (sec < 60) return `${sec}s`;
   const parts: string[] = [];
-  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const d = Math.floor(sec / 86400),
+    h = Math.floor((sec % 86400) / 3600),
+    m = Math.floor((sec % 3600) / 60),
+    s = sec % 60;
   if (d) parts.push(`${d}d`);
   if (h) parts.push(`${h}h`);
   if (m) parts.push(`${m}m`);
@@ -51,8 +57,12 @@ export function formatTtl(sec: number): string {
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   const units = ["KB", "MB", "GB"];
-  let v = n / 1024, i = 0;
-  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  let v = n / 1024,
+    i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
@@ -75,8 +85,14 @@ export async function copyText(text: string) {
 
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
   let t: ReturnType<typeof setTimeout> | undefined;
-  const d = (...a: A) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-  d.flush = (...a: A) => { clearTimeout(t); fn(...a); };
+  const d = (...a: A) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...a), ms);
+  };
+  d.flush = (...a: A) => {
+    clearTimeout(t);
+    fn(...a);
+  };
   return d;
 }
 
@@ -87,7 +103,13 @@ export function uid(prefix = "") {
 /** Picks black or white text for a background color. */
 export function contrastText(hex: string): string {
   const h = hex.replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const full =
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h;
   const n = parseInt(full, 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const c = v / 255;

@@ -21,13 +21,45 @@ export interface WhoisSummary {
 
 const FIELDS: Record<Exclude<keyof WhoisSummary, "nameServers" | "status">, string[]> = {
   registrar: ["registrar", "sponsoring registrar", "registrar name"],
-  created: ["creation date", "created", "registered on", "registration time", "registered", "domain registration date", "created on"],
-  updated: ["updated date", "last updated", "modified", "changed", "last-update", "last modified", "updated"],
-  expires: ["registry expiry date", "registrar registration expiration date", "expiry date", "expires", "expiration date", "paid-till", "expires on", "expire date"],
+  created: [
+    "creation date",
+    "created",
+    "registered on",
+    "registration time",
+    "registered",
+    "domain registration date",
+    "created on",
+  ],
+  updated: [
+    "updated date",
+    "last updated",
+    "modified",
+    "changed",
+    "last-update",
+    "last modified",
+    "updated",
+  ],
+  expires: [
+    "registry expiry date",
+    "registrar registration expiration date",
+    "expiry date",
+    "expires",
+    "expiration date",
+    "paid-till",
+    "expires on",
+    "expire date",
+  ],
   dnssec: ["dnssec"],
   network: ["netrange", "inetnum", "inet6num", "cidr", "route"],
   netName: ["netname", "net name"],
-  organization: ["orgname", "org-name", "organization", "registrant organization", "owner", "descr"],
+  organization: [
+    "orgname",
+    "org-name",
+    "organization",
+    "registrant organization",
+    "owner",
+    "descr",
+  ],
   country: ["country", "registrant country"],
 };
 const NS = ["name server", "nserver", "nameserver", "name servers"];
@@ -53,11 +85,16 @@ export function parseWhois(responses: string[]): WhoisSummary {
       if (summary[field]) continue;
       for (const label of labels) {
         const hit = kv.find(([k]) => k === label);
-        if (hit) { summary[field] = hit[1]; break; }
+        if (hit) {
+          summary[field] = hit[1];
+          break;
+        }
       }
     }
     if (!summary.nameServers.length) {
-      const ns = kv.filter(([k]) => NS.includes(k)).map(([, v]) => v.split(/\s+/)[0].toLowerCase().replace(/\.$/, ""));
+      const ns = kv
+        .filter(([k]) => NS.includes(k))
+        .map(([, v]) => v.split(/\s+/)[0].toLowerCase().replace(/\.$/, ""));
       summary.nameServers = [...new Set(ns)];
     }
     if (!summary.status.length) {

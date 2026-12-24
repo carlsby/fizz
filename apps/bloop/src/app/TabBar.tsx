@@ -17,33 +17,70 @@ export function TabBar({ onNew }: { onNew: () => void }) {
       <div
         ref={scroller}
         className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        onWheel={(e) => { if (scroller.current) scroller.current.scrollLeft += e.deltaY; }}
+        onWheel={(e) => {
+          if (scroller.current) scroller.current.scrollLeft += e.deltaY;
+        }}
       >
         {tabs.map((tab, i) => {
           const tool = getTool(tab.toolId);
           if (!tool) return null;
           const Icon = tool.icon;
           const active = tab.id === activeTabId;
-          const dup = tabs.filter((t) => t.toolId === tab.toolId).length > 1 ? ` ${tabs.filter((t) => t.toolId === tab.toolId).indexOf(tab) + 1}` : "";
+          const dup =
+            tabs.filter((t) => t.toolId === tab.toolId).length > 1
+              ? ` ${tabs.filter((t) => t.toolId === tab.toolId).indexOf(tab) + 1}`
+              : "";
           return (
             <div
               key={tab.id}
               draggable
-              onDragStart={(e) => { dragIndex.current = i; e.dataTransfer.effectAllowed = "move"; }}
-              onDragOver={(e) => { e.preventDefault(); setDropIndex(i); }}
+              onDragStart={(e) => {
+                dragIndex.current = i;
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDropIndex(i);
+              }}
               onDragLeave={() => setDropIndex(null)}
-              onDrop={(e) => { e.preventDefault(); if (dragIndex.current !== null && dragIndex.current !== i) moveTab(dragIndex.current, i); dragIndex.current = null; setDropIndex(null); }}
-              onDragEnd={() => { dragIndex.current = null; setDropIndex(null); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragIndex.current !== null && dragIndex.current !== i)
+                  moveTab(dragIndex.current, i);
+                dragIndex.current = null;
+                setDropIndex(null);
+              }}
+              onDragEnd={() => {
+                dragIndex.current = null;
+                setDropIndex(null);
+              }}
               // Middle click closes, like Chrome. preventDefault on mousedown stops WebView2's autoscroll,
               // which otherwise swallows the click before auxclick fires.
-              onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); else if (e.button === 0) activate(tab.id); }}
-              onMouseUp={(e) => { if (e.button === 1) { e.preventDefault(); closeTab(tab.id); } }}
+              onMouseDown={(e) => {
+                if (e.button === 1) e.preventDefault();
+                else if (e.button === 0) activate(tab.id);
+              }}
+              onMouseUp={(e) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  closeTab(tab.id);
+                }
+              }}
               onContextMenu={(e) =>
                 openContextMenu(e, [
                   { label: t("Close"), icon: <X size={13} />, onClick: () => closeTab(tab.id) },
-                  { label: t("Close others"), icon: <XCircle size={13} />, onClick: () => closeOthers(tab.id), disabled: tabs.length < 2 },
+                  {
+                    label: t("Close others"),
+                    icon: <XCircle size={13} />,
+                    onClick: () => closeOthers(tab.id),
+                    disabled: tabs.length < 2,
+                  },
                   { separator: true },
-                  { label: t("Open another tab of this tool"), icon: <Copy size={13} />, onClick: () => openTool(tab.toolId, { newTab: true }) },
+                  {
+                    label: t("Open another tab of this tool"),
+                    icon: <Copy size={13} />,
+                    onClick: () => openTool(tab.toolId, { newTab: true }),
+                  },
                 ])
               }
               title={t(tool.description)}
@@ -56,9 +93,15 @@ export function TabBar({ onNew }: { onNew: () => void }) {
               {active && <span className="absolute inset-x-0 top-0 h-[2px] bg-accent" />}
               {active && <span className="absolute inset-x-0 -bottom-px h-px bg-panel" />}
               <Icon size={13} className={active ? "text-accent" : "text-subtle"} />
-              <span className="min-w-0 flex-1 truncate">{t(tool.name)}{dup}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {t(tool.name)}
+                {dup}
+              </span>
               <button
-                className={cn("icon-btn h-5 w-5 rounded-[4px]", !active && "opacity-0 group-hover:opacity-100")}
+                className={cn(
+                  "icon-btn h-5 w-5 rounded-[4px]",
+                  !active && "opacity-0 group-hover:opacity-100",
+                )}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => closeTab(tab.id)}
                 title={t("Close tab")}
@@ -68,7 +111,9 @@ export function TabBar({ onNew }: { onNew: () => void }) {
             </div>
           );
         })}
-        <button className="icon-btn my-auto ml-1 shrink-0" title={t("Open a tool")} onClick={onNew}><Plus size={14} /></button>
+        <button className="icon-btn my-auto ml-1 shrink-0" title={t("Open a tool")} onClick={onNew}>
+          <Plus size={14} />
+        </button>
       </div>
     </div>
   );

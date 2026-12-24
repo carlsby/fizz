@@ -14,11 +14,13 @@ export type LanguageSetting = "system" | Lang;
 export function currentLang(): Lang {
   const setting = useSettings.getState().language;
   if (setting === "en" || setting === "sv") return setting;
-  return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("sv") ? "sv" : "en";
+  return typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("sv")
+    ? "sv"
+    : "en";
 }
 
 export function t(key: string, vars?: Record<string, string | number>): string {
-  let text = currentLang() === "sv" ? sv[key] ?? key : key;
+  let text = currentLang() === "sv" ? (sv[key] ?? key) : key;
   if (vars) text = text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return text;
 }

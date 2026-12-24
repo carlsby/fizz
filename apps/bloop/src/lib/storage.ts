@@ -6,11 +6,16 @@ import { dbApi } from "./ipc";
  * Serialization *and* the write are debounced per key, so typing into a large
  * editor doesn't stringify the whole workspace on every keystroke.
  */
-const pending = new Map<string, { value: StorageValue<unknown>; timer: ReturnType<typeof setTimeout> }>();
+const pending = new Map<
+  string,
+  { value: StorageValue<unknown>; timer: ReturnType<typeof setTimeout> }
+>();
 const DELAY = 400;
 
 function write(key: string, value: StorageValue<unknown>) {
-  return dbApi.kvSet(key, JSON.stringify(value)).catch((e) => console.error("persist failed", key, e));
+  return dbApi
+    .kvSet(key, JSON.stringify(value))
+    .catch((e) => console.error("persist failed", key, e));
 }
 
 export function sqliteStorage<S>(): PersistStorage<S> {
@@ -29,11 +34,20 @@ export function sqliteStorage<S>(): PersistStorage<S> {
     setItem: (key, value) => {
       const p = pending.get(key);
       if (p) clearTimeout(p.timer);
-      pending.set(key, { value, timer: setTimeout(() => { pending.delete(key); write(key, value); }, DELAY) });
+      pending.set(key, {
+        value,
+        timer: setTimeout(() => {
+          pending.delete(key);
+          write(key, value);
+        }, DELAY),
+      });
     },
     removeItem: async (key) => {
       const p = pending.get(key);
-      if (p) { clearTimeout(p.timer); pending.delete(key); }
+      if (p) {
+        clearTimeout(p.timer);
+        pending.delete(key);
+      }
       await dbApi.kvRemove(key);
     },
   };

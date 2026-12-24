@@ -9,7 +9,8 @@ interface ProcState {
 
 export const useProcesses = create<ProcState>((set) => ({
   running: {},
-  add: (id, label, env) => set((s) => ({ running: { ...s.running, [id]: { label, env, startedAt: Date.now() } } })),
+  add: (id, label, env) =>
+    set((s) => ({ running: { ...s.running, [id]: { label, env, startedAt: Date.now() } } })),
   remove: (id) =>
     set((s) => {
       const r = { ...s.running };

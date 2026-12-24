@@ -5,7 +5,11 @@ import { useWorkspace } from "@/stores/workspace";
  * State that belongs to a tab and survives tab switches and app restarts.
  * Values must be JSON-serializable.
  */
-export function useTabState<T>(tabId: string, key: string, initial: T): [T, (v: T | ((prev: T) => T)) => void] {
+export function useTabState<T>(
+  tabId: string,
+  key: string,
+  initial: T,
+): [T, (v: T | ((prev: T) => T)) => void] {
   const value = useWorkspace((s) => s.tabState[tabId]?.[key]) as T | undefined;
   const setTabState = useWorkspace((s) => s.setTabState);
   const set = useCallback(

@@ -36,41 +36,79 @@ function relative(d: Date) {
 export default function TimestampConverter({ tabId }: ToolProps) {
   const [input, setInput] = useTabState(tabId, "input", String(Math.floor(Date.now() / 1000)));
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
   const parsed = useMemo(() => parse(input), [input]);
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  const rows: [string, string][] = parsed ? [
-    ["Local", parsed.date.toLocaleString(locale(), { dateStyle: "full", timeStyle: "long" })],
-    ["UTC", parsed.date.toUTCString()],
-    ["ISO 8601", parsed.date.toISOString()],
-    ["RFC 2822", parsed.date.toUTCString().replace("GMT", "+0000")],
-    ["Unix seconds", String(Math.floor(parsed.date.getTime() / 1000))],
-    ["Unix milliseconds", String(parsed.date.getTime())],
-    ["Relative", relative(parsed.date)],
-    ["Day of year", String(Math.ceil((parsed.date.getTime() - new Date(parsed.date.getFullYear(), 0, 1).getTime()) / 86400000))],
-  ] : [];
+  const rows: [string, string][] = parsed
+    ? [
+        ["Local", parsed.date.toLocaleString(locale(), { dateStyle: "full", timeStyle: "long" })],
+        ["UTC", parsed.date.toUTCString()],
+        ["ISO 8601", parsed.date.toISOString()],
+        ["RFC 2822", parsed.date.toUTCString().replace("GMT", "+0000")],
+        ["Unix seconds", String(Math.floor(parsed.date.getTime() / 1000))],
+        ["Unix milliseconds", String(parsed.date.getTime())],
+        ["Relative", relative(parsed.date)],
+        [
+          "Day of year",
+          String(
+            Math.ceil(
+              (parsed.date.getTime() - new Date(parsed.date.getFullYear(), 0, 1).getTime()) /
+                86400000,
+            ),
+          ),
+        ],
+      ]
+    : [];
 
   return (
     <>
       <ToolHeader toolId="timestamp" />
       <div className="toolbar">
-        <input className="input input-mono h-[32px] min-w-[260px] flex-1 text-[14px]" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("1700000000, 1700000000000 or 2024-05-01T12:00:00Z")} spellCheck={false} autoFocus />
-        <button className="btn" onClick={() => setInput(String(Math.floor(Date.now() / 1000)))}><Clock size={13} />{" "}{t("Now")}</button>
+        <input
+          className="input input-mono h-[32px] min-w-[260px] flex-1 text-[14px]"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t("1700000000, 1700000000000 or 2024-05-01T12:00:00Z")}
+          spellCheck={false}
+          autoFocus
+        />
+        <button className="btn" onClick={() => setInput(String(Math.floor(Date.now() / 1000)))}>
+          <Clock size={13} /> {t("Now")}
+        </button>
       </div>
       <div className="flex items-center gap-4 border-b border-line bg-sunken px-4 py-2 text-[12px] text-muted">
-        <span>{t("Now:")}{" "}<span className="mono text-text">{Math.floor(now / 1000)}</span></span>
+        <span>
+          {t("Now:")} <span className="mono text-text">{Math.floor(now / 1000)}</span>
+        </span>
         <span className="mono">{new Date(now).toISOString()}</span>
-        <span className="ml-auto">{t("Time zone:")}{" "}{tz}</span>
+        <span className="ml-auto">
+          {t("Time zone:")} {tz}
+        </span>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {!parsed ? <div className="p-4 text-[12.5px] text-danger">{input.trim() ? "Could not interpret that as a timestamp or date." : ""}</div> : (
+        {!parsed ? (
+          <div className="p-4 text-[12.5px] text-danger">
+            {input.trim() ? "Could not interpret that as a timestamp or date." : ""}
+          </div>
+        ) : (
           <>
-            <div className="px-4 pb-1 pt-3 text-[12px] text-subtle">{t("Interpreted as")}{" "}{parsed.unit}</div>
+            <div className="px-4 pb-1 pt-3 text-[12px] text-subtle">
+              {t("Interpreted as")} {parsed.unit}
+            </div>
             <table className="data-table">
               <tbody>
                 {rows.map(([k, v]) => (
-                  <tr key={k}><td className="w-[160px] text-[12px] text-muted">{t(k)}</td><td className="mono selectable text-[13px]">{v}</td><td className="row-actions w-[36px]"><CopyButton text={v} size={13} /></td></tr>
+                  <tr key={k}>
+                    <td className="w-[160px] text-[12px] text-muted">{t(k)}</td>
+                    <td className="mono selectable text-[13px]">{v}</td>
+                    <td className="row-actions w-[36px]">
+                      <CopyButton text={v} size={13} />
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>

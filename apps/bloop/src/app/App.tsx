@@ -23,7 +23,9 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Re-renders the whole tree when the language changes; t() reads it at render time.
   const lang = useLang();
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const tabs = useWorkspace((s) => s.tabs);
   const activeTabId = useWorkspace((s) => s.activeTabId);
   const terminalOpen = useWorkspace((s) => s.terminalOpen);
@@ -31,11 +33,14 @@ export function App() {
 
   useEffect(() => {
     installThemeListeners();
-    const un = getCurrentWindow().onCloseRequested(async () => { await flushStorage(); });
+    const un = getCurrentWindow().onCloseRequested(async () => {
+      await flushStorage();
+    });
     const block = (e: MouseEvent) => {
       // Native feel: no browser context menu except in text fields and editors.
       const t = e.target as HTMLElement;
-      if (!t.closest("input, textarea, .monaco-editor, .xterm, .selectable, pre, td")) e.preventDefault();
+      if (!t.closest("input, textarea, .monaco-editor, .xterm, .selectable, pre, td"))
+        e.preventDefault();
     };
     const palette = () => setPaletteOpen(true);
     window.addEventListener("contextmenu", block);
@@ -55,7 +60,10 @@ export function App() {
       toggleTerminal: () => ws().setTerminal(!ws().terminalOpen),
       newTerminal: () => terminalActions.create(),
       fullTerminal: () => terminalActions.toggleMaximize(),
-      closeTab: () => { const id = ws().activeTabId; if (id) ws().closeTab(id); },
+      closeTab: () => {
+        const id = ws().activeTabId;
+        if (id) ws().closeTab(id);
+      },
       nextTab: () => ws().cycle(1),
       prevTab: () => ws().cycle(-1),
       settings: () => ws().openTool("settings"),
@@ -73,15 +81,31 @@ export function App() {
         <main className="relative flex min-w-0 flex-1 flex-col bg-panel">
           {!fullTerminal && <TabBar onNew={() => setPaletteOpen(true)} />}
           <div className={cn("relative min-h-0 flex-1", fullTerminal && "hidden")}>
-            {(!activeTabId || !tabs.length) && <div className="absolute inset-0 overflow-auto"><Home tabId="home" /></div>}
+            {(!activeTabId || !tabs.length) && (
+              <div className="absolute inset-0 overflow-auto">
+                <Home tabId="home" />
+              </div>
+            )}
             {tabs.map((tab) => {
               const tool = getTool(tab.toolId);
               if (!tool) return null;
               const C = tool.component;
               return (
-                <section key={tab.id} className={cn("absolute inset-0 flex flex-col", tab.id !== activeTabId && "hidden")}>
+                <section
+                  key={tab.id}
+                  className={cn(
+                    "absolute inset-0 flex flex-col",
+                    tab.id !== activeTabId && "hidden",
+                  )}
+                >
                   <ErrorBoundary name={tool.name}>
-                    <Suspense fallback={<div className="grid h-full place-items-center"><Spinner size={18} /></div>}>
+                    <Suspense
+                      fallback={
+                        <div className="grid h-full place-items-center">
+                          <Spinner size={18} />
+                        </div>
+                      }
+                    >
                       <C tabId={tab.id} />
                     </Suspense>
                   </ErrorBoundary>

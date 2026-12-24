@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { charsets, entropyBits, generatePassword, generatePin, randomInt, strength } from "./passwords";
+import {
+  charsets,
+  entropyBits,
+  generatePassword,
+  generatePin,
+  randomInt,
+  strength,
+} from "./passwords";
 
-const all = { length: 20, lower: true, upper: true, digits: true, symbols: true, excludeAmbiguous: false };
+const all = {
+  length: 20,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: true,
+  excludeAmbiguous: false,
+};
 
 describe("passwords", () => {
   it("respects length and includes every selected set", () => {
@@ -16,14 +30,22 @@ describe("passwords", () => {
   });
 
   it("uses only selected characters and can drop ambiguous ones", () => {
-    const p = generatePassword({ ...all, length: 500, symbols: false, upper: false, excludeAmbiguous: true });
+    const p = generatePassword({
+      ...all,
+      length: 500,
+      symbols: false,
+      upper: false,
+      excludeAmbiguous: true,
+    });
     expect(p).toMatch(/^[a-z0-9]+$/);
     expect(p).not.toMatch(/[Il1O0o]/);
   });
 
   it("grows to fit one character per set and returns empty with no sets", () => {
     expect(generatePassword({ ...all, length: 2 })).toHaveLength(4);
-    expect(generatePassword({ ...all, lower: false, upper: false, digits: false, symbols: false })).toBe("");
+    expect(
+      generatePassword({ ...all, lower: false, upper: false, digits: false, symbols: false }),
+    ).toBe("");
   });
 
   it("randomInt is in range and roughly uniform", () => {

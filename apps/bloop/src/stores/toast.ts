@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { uid } from "@/lib/utils";
 
-export interface Toast { id: string; kind: "info" | "ok" | "error"; message: string }
+export interface Toast {
+  id: string;
+  kind: "info" | "ok" | "error";
+  message: string;
+}
 
 interface ToastStore {
   toasts: Toast[];
@@ -14,7 +18,10 @@ export const useToasts = create<ToastStore>((set) => ({
   push: (kind, message) => {
     const id = uid();
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, kind, message }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), kind === "error" ? 6000 : 2600);
+    setTimeout(
+      () => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+      kind === "error" ? 6000 : 2600,
+    );
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

@@ -4,8 +4,17 @@ import { sqliteStorage } from "@/lib/storage";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type ShortcutAction =
-  | "palette" | "toggleSidebar" | "toggleTerminal" | "newTerminal" | "fullTerminal" | "closeTab"
-  | "nextTab" | "prevTab" | "settings" | "home" | "reopenTab";
+  | "palette"
+  | "toggleSidebar"
+  | "toggleTerminal"
+  | "newTerminal"
+  | "fullTerminal"
+  | "closeTab"
+  | "nextTab"
+  | "prevTab"
+  | "settings"
+  | "home"
+  | "reopenTab";
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   palette: "Open command palette",
@@ -47,7 +56,10 @@ export const ACCENTS = [
 ] as const;
 
 export const UI_FONTS = [
-  { name: "Segoe UI (Windows)", css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' },
+  {
+    name: "Segoe UI (Windows)",
+    css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+  },
   { name: "Inter", css: '"Inter Variable", system-ui, sans-serif' },
 ];
 
@@ -144,8 +156,10 @@ export const useSettings = create<SettingsStore>()(
       // v3: new terminal moved from Ctrl+Shift+` to Ctrl+Ö.
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<Settings>;
-        if (version < 2 && p.uiFont && !UI_FONTS.some((f) => f.css === p.uiFont)) p.uiFont = UI_FONTS[0].css;
-        if (version < 3 && p.shortcuts?.newTerminal === "Ctrl+Shift+`") p.shortcuts = { ...p.shortcuts, newTerminal: "Ctrl+Ö" };
+        if (version < 2 && p.uiFont && !UI_FONTS.some((f) => f.css === p.uiFont))
+          p.uiFont = UI_FONTS[0].css;
+        if (version < 3 && p.shortcuts?.newTerminal === "Ctrl+Shift+`")
+          p.shortcuts = { ...p.shortcuts, newTerminal: "Ctrl+Ö" };
         return p as Settings;
       },
       storage: sqliteStorage(),

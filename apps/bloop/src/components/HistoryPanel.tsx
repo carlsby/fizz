@@ -13,14 +13,27 @@ type History<T> = ReturnType<typeof useHistory<T>>;
 export function HistoryButton({ tabId }: { tabId: string }) {
   const [show, setShow] = useTabState(tabId, "showHistory", true);
   if (show) return null;
-  return <button className="btn btn-ghost btn-sm" onClick={() => setShow(true)}><History size={13} />{" "}{t("History")}</button>;
+  return (
+    <button className="btn btn-ghost btn-sm" onClick={() => setShow(true)}>
+      <History size={13} /> {t("History")}
+    </button>
+  );
 }
 
 /**
  * Tool content with a saved-history pane on the right. History is stored in SQLite,
  * so it survives restarts; clicking an entry runs it again.
  */
-export function WithHistory<T>({ tabId, history, onPick, primary, secondary, badge, empty, children }: {
+export function WithHistory<T>({
+  tabId,
+  history,
+  onPick,
+  primary,
+  secondary,
+  badge,
+  empty,
+  children,
+}: {
   tabId: string;
   history: History<T>;
   onPick: (payload: T) => void;
@@ -40,15 +53,36 @@ export function WithHistory<T>({ tabId, history, onPick, primary, secondary, bad
         <History size={13} className="text-subtle" />
         <span className="label">{t("History")}</span>
         <div className="ml-auto flex items-center">
-          {history.entries.length > 0 && <button className="icon-btn h-6 w-6" title={t("Clear history")} onClick={() => history.clear()}><Trash2 size={12} /></button>}
-          <button className="icon-btn h-6 w-6" title={t("Hide history")} onClick={() => setShow(false)}><X size={13} /></button>
+          {history.entries.length > 0 && (
+            <button
+              className="icon-btn h-6 w-6"
+              title={t("Clear history")}
+              onClick={() => history.clear()}
+            >
+              <Trash2 size={12} />
+            </button>
+          )}
+          <button
+            className="icon-btn h-6 w-6"
+            title={t("Hide history")}
+            onClick={() => setShow(false)}
+          >
+            <X size={13} />
+          </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1">
-        {history.entries.length === 0 && <div className="p-3 text-[12px] text-subtle">{empty ?? t("Lookups you run appear here.")}</div>}
+        {history.entries.length === 0 && (
+          <div className="p-3 text-[12px] text-subtle">
+            {empty ?? t("Lookups you run appear here.")}
+          </div>
+        )}
         {history.entries.map((h) => (
           <div key={h.id} className="group relative">
-            <button className="flex w-full flex-col gap-0.5 rounded-[5px] px-2.5 py-1.5 pr-7 text-left hover:bg-hover" onClick={() => onPick(h.payload)}>
+            <button
+              className="flex w-full flex-col gap-0.5 rounded-[5px] px-2.5 py-1.5 pr-7 text-left hover:bg-hover"
+              onClick={() => onPick(h.payload)}
+            >
               <div className="flex w-full min-w-0 items-center gap-2">
                 <span className="mono min-w-0 flex-1 truncate text-[12px]">{primary(h)}</span>
                 {badge?.(h)}
@@ -71,5 +105,12 @@ export function WithHistory<T>({ tabId, history, onPick, primary, secondary, bad
     </div>
   );
 
-  return <SplitPane left={<div className="flex min-h-0 flex-1 flex-col">{children}</div>} right={side} ratio={split} onRatio={setSplit} />;
+  return (
+    <SplitPane
+      left={<div className="flex min-h-0 flex-1 flex-col">{children}</div>}
+      right={side}
+      ratio={split}
+      onRatio={setSplit}
+    />
+  );
 }

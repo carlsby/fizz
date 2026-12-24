@@ -1,6 +1,13 @@
 import { KeyRound, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { charsets, entropyBits, generatePassword, generatePin, strength, type PasswordOptions } from "./passwords";
+import {
+  charsets,
+  entropyBits,
+  generatePassword,
+  generatePin,
+  strength,
+  type PasswordOptions,
+} from "./passwords";
 import { ToolHeader } from "@/components/ToolHeader";
 import { CopyButton, Segmented } from "@/components/ui";
 import { useTabState } from "@/hooks/useTabState";
@@ -9,7 +16,14 @@ import type { ToolProps } from "@/tools/registry";
 import { t } from "@/i18n";
 
 type Mode = "password" | "pin";
-const DEFAULT_OPTS: PasswordOptions = { length: 20, lower: true, upper: true, digits: true, symbols: true, excludeAmbiguous: false };
+const DEFAULT_OPTS: PasswordOptions = {
+  length: 20,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: true,
+  excludeAmbiguous: false,
+};
 const LEVEL_COLOR = ["bg-danger", "bg-warn", "bg-ok", "bg-accent"];
 
 export default function PasswordGenerator({ tabId }: ToolProps) {
@@ -29,7 +43,8 @@ export default function PasswordGenerator({ tabId }: ToolProps) {
   const length = mode === "pin" ? pinLength : opts.length;
   const bits = entropyBits(alphabet, length);
   const s = strength(bits);
-  const set = <K extends keyof PasswordOptions>(k: K, v: PasswordOptions[K]) => setOpts({ ...opts, [k]: v });
+  const set = <K extends keyof PasswordOptions>(k: K, v: PasswordOptions[K]) =>
+    setOpts({ ...opts, [k]: v });
   const noSets = mode === "password" && alphabet === 0;
 
   return (
@@ -38,23 +53,46 @@ export default function PasswordGenerator({ tabId }: ToolProps) {
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto flex max-w-[760px] flex-col gap-6 px-6 py-6">
           <div className="flex flex-wrap items-center gap-3">
-            <Segmented value={mode} onChange={setMode} options={[{ value: "password", label: t("Password") }, { value: "pin", label: t("PIN") }]} />
-            <button className="btn btn-primary ml-auto" onClick={generate} disabled={noSets}><RefreshCw size={13} />{" "}{t("Generate")}</button>
+            <Segmented
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "password", label: t("Password") },
+                { value: "pin", label: t("PIN") },
+              ]}
+            />
+            <button className="btn btn-primary ml-auto" onClick={generate} disabled={noSets}>
+              <RefreshCw size={13} /> {t("Generate")}
+            </button>
           </div>
 
           <div className="flex items-center gap-3 border-b border-line pb-4">
-            <span className="selectable min-w-0 flex-1 break-all text-[22px] font-medium">{noSets ? "" : value}</span>
+            <span className="selectable min-w-0 flex-1 break-all text-[22px] font-medium">
+              {noSets ? "" : value}
+            </span>
             {!noSets && <CopyButton text={value} label={t("Copy")} />}
           </div>
-          {noSets && <div className="-mt-4 text-[12.5px] text-warn">{t("Choose at least one character type.")}</div>}
+          {noSets && (
+            <div className="-mt-4 text-[12.5px] text-warn">
+              {t("Choose at least one character type.")}
+            </div>
+          )}
 
           <div className="flex items-center gap-3">
             <div className="flex h-[6px] flex-1 gap-1">
               {[0, 1, 2, 3].map((l) => (
-                <span key={l} className={cn("flex-1 rounded-full", l <= s.level && !noSets ? LEVEL_COLOR[s.level] : "bg-line")} />
+                <span
+                  key={l}
+                  className={cn(
+                    "flex-1 rounded-full",
+                    l <= s.level && !noSets ? LEVEL_COLOR[s.level] : "bg-line",
+                  )}
+                />
               ))}
             </div>
-            <span className="w-[150px] text-right text-[12px] text-muted">{noSets ? "—" : `${t(s.label)} · ${t("{n} bits", { n: Math.round(bits) })}`}</span>
+            <span className="w-[150px] text-right text-[12px] text-muted">
+              {noSets ? "—" : `${t(s.label)} · ${t("{n} bits", { n: Math.round(bits) })}`}
+            </span>
           </div>
 
           <div className="grid gap-5 border-t border-line pt-5">
@@ -66,7 +104,11 @@ export default function PasswordGenerator({ tabId }: ToolProps) {
                 min={mode === "pin" ? 4 : 8}
                 max={mode === "pin" ? 12 : 128}
                 value={length}
-                onChange={(e) => (mode === "pin" ? setPinLength(Number(e.target.value)) : set("length", Number(e.target.value)))}
+                onChange={(e) =>
+                  mode === "pin"
+                    ? setPinLength(Number(e.target.value))
+                    : set("length", Number(e.target.value))
+                }
               />
               <span className="mono w-[36px] text-right text-[13px]">{length}</span>
             </label>
@@ -74,14 +116,31 @@ export default function PasswordGenerator({ tabId }: ToolProps) {
               <div className="flex items-start gap-4">
                 <span className="label w-[90px] pt-0.5">{t("Characters")}</span>
                 <div className="flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px]">
-                  {([["lower", "a–z"], ["upper", "A–Z"], ["digits", "0–9"], ["symbols", "!@#$…"]] as const).map(([k, label]) => (
+                  {(
+                    [
+                      ["lower", "a–z"],
+                      ["upper", "A–Z"],
+                      ["digits", "0–9"],
+                      ["symbols", "!@#$…"],
+                    ] as const
+                  ).map(([k, label]) => (
                     <label key={k} className="flex items-center gap-1.5">
-                      <input type="checkbox" className="accent-[var(--accent)]" checked={opts[k]} onChange={(e) => set(k, e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        className="accent-[var(--accent)]"
+                        checked={opts[k]}
+                        onChange={(e) => set(k, e.target.checked)}
+                      />
                       <span className="mono">{label}</span>
                     </label>
                   ))}
                   <label className="flex items-center gap-1.5" title={t("Leaves out I l 1 O 0 o")}>
-                    <input type="checkbox" className="accent-[var(--accent)]" checked={opts.excludeAmbiguous} onChange={(e) => set("excludeAmbiguous", e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      className="accent-[var(--accent)]"
+                      checked={opts.excludeAmbiguous}
+                      onChange={(e) => set("excludeAmbiguous", e.target.checked)}
+                    />
                     {t("Avoid look-alikes")}
                   </label>
                 </div>
@@ -90,7 +149,10 @@ export default function PasswordGenerator({ tabId }: ToolProps) {
           </div>
 
           <p className="flex items-center gap-2 text-[11.5px] text-subtle">
-            <KeyRound size={12} />{" "}{t("Generated locally with the operating system's secure random source. Nothing is saved or sent anywhere.")}
+            <KeyRound size={12} />{" "}
+            {t(
+              "Generated locally with the operating system's secure random source. Nothing is saved or sent anywhere.",
+            )}
           </p>
         </div>
       </div>

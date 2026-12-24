@@ -51,13 +51,24 @@ describe("parseWhois", () => {
 
   it("reads ccTLD labels like .se", () => {
     const s = parseWhois([se]);
-    expect(s).toMatchObject({ registrar: "Example Registrar AB", created: "2003-04-15", updated: "2024-03-01", expires: "2027-04-15", dnssec: "signed delegation" });
+    expect(s).toMatchObject({
+      registrar: "Example Registrar AB",
+      created: "2003-04-15",
+      updated: "2024-03-01",
+      expires: "2027-04-15",
+      dnssec: "signed delegation",
+    });
     expect(s.nameServers).toEqual(["ns1.example.se", "ns2.example.se"]);
     expect(s.status).toEqual(["active"]);
   });
 
   it("reads IP allocations", () => {
-    expect(parseWhois([arin])).toMatchObject({ network: "8.8.8.0 - 8.8.8.255", netName: "GOGL", organization: "Google LLC", country: "US" });
+    expect(parseWhois([arin])).toMatchObject({
+      network: "8.8.8.0 - 8.8.8.255",
+      netName: "GOGL",
+      organization: "Google LLC",
+      country: "US",
+    });
   });
 
   it("counts days to expiry", () => {

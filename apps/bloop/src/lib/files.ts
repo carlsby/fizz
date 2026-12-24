@@ -4,8 +4,14 @@ import { toast } from "@/stores/toast";
 import { t } from "@/i18n";
 
 /** Asks for a file and returns its text, or null if cancelled. */
-export async function importTextFile(filters: { name: string; extensions: string[] }[]): Promise<{ path: string; text: string } | null> {
-  const path = await open({ multiple: false, directory: false, filters: [...filters, { name: "All files", extensions: ["*"] }] });
+export async function importTextFile(
+  filters: { name: string; extensions: string[] }[],
+): Promise<{ path: string; text: string } | null> {
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [...filters, { name: "All files", extensions: ["*"] }],
+  });
   if (!path || Array.isArray(path)) return null;
   try {
     return { path, text: await toolsApi.readText(path) };
@@ -15,7 +21,11 @@ export async function importTextFile(filters: { name: string; extensions: string
   }
 }
 
-export async function exportTextFile(content: string, defaultPath: string, filters: { name: string; extensions: string[] }[]) {
+export async function exportTextFile(
+  content: string,
+  defaultPath: string,
+  filters: { name: string; extensions: string[] }[],
+) {
   const path = await save({ defaultPath, filters });
   if (!path) return false;
   try {

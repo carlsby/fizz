@@ -16,9 +16,17 @@ export default function Home(_: { tabId: string }) {
   const [q, setQ] = useState("");
 
   const lookup = (tool: "dns" | "whois") => {
-    const v = q.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const v = q
+      .trim()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "");
     if (!v) return;
-    openTool(tool, { state: tool === "dns" ? { name: v, type: isIpLike(v) ? "PTR" : "ALL", autorun: Date.now() } : { query: v, autorun: Date.now() } });
+    openTool(tool, {
+      state:
+        tool === "dns"
+          ? { name: v, type: isIpLike(v) ? "PTR" : "ALL", autorun: Date.now() }
+          : { query: v, autorun: Date.now() },
+    });
     setQ("");
   };
 
@@ -29,7 +37,9 @@ export default function Home(_: { tabId: string }) {
           <Logo size={56} />
           <div>
             <h1 className="text-[24px] font-semibold leading-tight">{t("bloop")}</h1>
-            <p className="mt-1 text-[13px] text-muted">{t("DNS, network and everyday developer tools.")}</p>
+            <p className="mt-1 text-[13px] text-muted">
+              {t("DNS, network and everyday developer tools.")}
+            </p>
           </div>
           <div className="flex h-[40px] w-full max-w-[520px] items-center gap-2.5 rounded-[8px] border border-line bg-panel pl-3.5 pr-1.5 focus-within:border-accent-line focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
             <Search size={15} className="shrink-0 text-subtle" />
@@ -43,8 +53,16 @@ export default function Home(_: { tabId: string }) {
             />
             {q.trim() && (
               <>
-                <button className="btn btn-ghost btn-sm shrink-0" title={t("Shift+Enter")} onClick={() => lookup("whois")}>{t("WHOIS")}</button>
-                <button className="btn btn-primary btn-sm shrink-0" onClick={() => lookup("dns")}>{t("DNS")}{" "}<ArrowRight size={12} /></button>
+                <button
+                  className="btn btn-ghost btn-sm shrink-0"
+                  title={t("Shift+Enter")}
+                  onClick={() => lookup("whois")}
+                >
+                  {t("WHOIS")}
+                </button>
+                <button className="btn btn-primary btn-sm shrink-0" onClick={() => lookup("dns")}>
+                  {t("DNS")} <ArrowRight size={12} />
+                </button>
               </>
             )}
           </div>
@@ -52,7 +70,9 @@ export default function Home(_: { tabId: string }) {
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-8 lg:grid-cols-4">
           {CATEGORIES.map((cat) => {
-            const tools = TOOLS.filter((tool) => tool.category === cat && !tool.hidden && !hidden.includes(tool.id));
+            const tools = TOOLS.filter(
+              (tool) => tool.category === cat && !tool.hidden && !hidden.includes(tool.id),
+            );
             if (!tools.length) return null;
             return (
               <section key={cat} className="min-w-0">
@@ -79,14 +99,26 @@ export default function Home(_: { tabId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-line pt-5 text-[12px] text-subtle">
-          <button className="flex items-center gap-1.5 hover:text-text" onClick={() => terminalActions.create()}>
-            <SquareTerminal size={13} />{" "}{t("New terminal")}{" "}<span className="kbd">{shortcuts.newTerminal}</span>
+          <button
+            className="flex items-center gap-1.5 hover:text-text"
+            onClick={() => terminalActions.create()}
+          >
+            <SquareTerminal size={13} /> {t("New terminal")}{" "}
+            <span className="kbd">{shortcuts.newTerminal}</span>
           </button>
-          <button className="flex items-center gap-1.5 hover:text-text" onClick={() => window.dispatchEvent(new CustomEvent("bloop:palette"))}>
-            {t("Search everything")}{" "}<span className="kbd">{shortcuts.palette}</span>
+          <button
+            className="flex items-center gap-1.5 hover:text-text"
+            onClick={() => window.dispatchEvent(new CustomEvent("bloop:palette"))}
+          >
+            {t("Search everything")} <span className="kbd">{shortcuts.palette}</span>
           </button>
-          <span className="flex items-center gap-1.5">{t("Sidebar")}{" "}<span className="kbd">{shortcuts.toggleSidebar}</span></span>
-          <span className="flex items-center gap-1.5">{t("Close tab")}{" "}<span className="kbd">{shortcuts.closeTab}</span>{" "}{t("or middle click")}</span>
+          <span className="flex items-center gap-1.5">
+            {t("Sidebar")} <span className="kbd">{shortcuts.toggleSidebar}</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            {t("Close tab")} <span className="kbd">{shortcuts.closeTab}</span>{" "}
+            {t("or middle click")}
+          </span>
         </div>
       </div>
     </div>

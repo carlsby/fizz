@@ -8,7 +8,11 @@ import { getTool } from "@/tools/registry";
 /** Restores persisted state and applies startup preferences before the first render. */
 export async function bootstrap() {
   const firstRun = (await dbApi.kvGet("bloop.workspace").catch(() => null)) === null;
-  await Promise.all([useSettings.persist.rehydrate(), useWorkspace.persist.rehydrate(), useEnvStore.getState().refresh()]);
+  await Promise.all([
+    useSettings.persist.rehydrate(),
+    useWorkspace.persist.rehydrate(),
+    useEnvStore.getState().refresh(),
+  ]);
   applyTheme();
 
   const settings = useSettings.getState();
@@ -16,7 +20,11 @@ export async function bootstrap() {
 
   // Drop tabs whose tool no longer exists.
   const tabs = ws.tabs.filter((t) => getTool(t.toolId));
-  useWorkspace.setState({ tabs, activeTabId: tabs.some((t) => t.id === ws.activeTabId) ? ws.activeTabId : tabs[0]?.id ?? null, closedTabs: [] });
+  useWorkspace.setState({
+    tabs,
+    activeTabId: tabs.some((t) => t.id === ws.activeTabId) ? ws.activeTabId : (tabs[0]?.id ?? null),
+    closedTabs: [],
+  });
 
   // Startup behaviour.
   if (settings.startup === "home") {
@@ -27,5 +35,4 @@ export async function bootstrap() {
   } else if (firstRun) {
     useWorkspace.getState().openTool("dns");
   }
-
 }

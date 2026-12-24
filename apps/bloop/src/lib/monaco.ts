@@ -61,7 +61,7 @@ export function applyMonacoTheme(dark: boolean) {
       "editorGutter.background": bg,
       "scrollbarSlider.background": subtle + "33",
       "scrollbarSlider.hoverBackground": subtle + "55",
-      "focusBorder": accent + "00",
+      focusBorder: accent + "00",
       "diffEditor.insertedTextBackground": dark ? "#2ea04326" : "#2ea0431f",
       "diffEditor.removedTextBackground": dark ? "#f8514926" : "#f851491f",
     },
@@ -71,6 +71,8 @@ export function applyMonacoTheme(dark: boolean) {
 
 // Theme on first load, then follow theme/accent changes broadcast by app/theme.ts.
 applyMonacoTheme(document.documentElement.dataset.theme === "dark");
-window.addEventListener("bloop:theme", () => applyMonacoTheme(document.documentElement.dataset.theme === "dark"));
+window.addEventListener("bloop:theme", () =>
+  applyMonacoTheme(document.documentElement.dataset.theme === "dark"),
+);
 
 export { monaco };
