@@ -1,0 +1,22 @@
+{
+  "name": "@fizz/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Translations for the Fizz apps: t(), language choice and a test helper for missing texts",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1"
+  }
+}
