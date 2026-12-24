@@ -18,7 +18,6 @@
 - **Custom menus** on right-click, and tooltips that show each shortcut.
 - **Light and dark mode**, adjustable text size and a focus mode.
 - **Backups**: export and import everything as JSON, or a single note as Markdown.
-- **Import from Noot 1.x**, without touching the old data.
 - **Private**: no accounts, no sync and no telemetry.
 
 ## Getting started
@@ -34,13 +33,14 @@ npm install
 npm run dev -w apps/noot
 ```
 
-| Command                        | What it does                                      |
-| ------------------------------ | ------------------------------------------------- |
-| `npm run dev -w apps/noot`     | Runs the desktop app in development mode          |
-| `npm run build -w apps/noot`   | Builds the Windows installer                      |
-| `npm run dev:web -w apps/noot` | Runs a browser preview at `http://127.0.0.1:1420` |
-| `npm test -w apps/noot`        | Runs the JavaScript tests                         |
-| `cargo test -p noot-next`      | Runs the Rust tests                               |
+| Command                          | What it does                                      |
+| -------------------------------- | ------------------------------------------------- |
+| `npm run dev -w apps/noot`       | Runs the desktop app in development mode          |
+| `npm run build -w apps/noot`     | Builds the Windows installer                      |
+| `npm run dev:web -w apps/noot`   | Runs a browser preview at `http://127.0.0.1:1420` |
+| `npm test -w apps/noot`          | Runs the tests                                    |
+| `npm run typecheck -w apps/noot` | Checks the TypeScript types                       |
+| `cargo test -p noot-next`        | Runs the Rust tests                               |
 
 The installer ends up in `target/release/bundle/nsis/` at the root. It is not code-signed, so Windows may show a warning. The browser preview keeps its notes in localStorage, separate from the desktop app.
 
@@ -67,16 +67,6 @@ You can also type `- `, `1. `, `[] ` or `# ` at the start of a line.
 
 Notes are saved in `%APPDATA%\se.carlsby.noot.next\noot.sqlite3` on Windows. Use **Inställningar → Exportera säkerhetskopia** for a portable backup.
 
-### Moving from Noot 1.x
-
-Open **Inställningar → Importera från gamla Noot**. The app reads `%APPDATA%\Noot\Noot_save` directly, or lets you pick the `.db` files yourself.
-
-- Each old list becomes a note with a checklist, and drawings become embedded images.
-- Folders and subfolders keep their structure.
-- You can import more than once. Only missing notes are added, and edited notes are never overwritten.
-
-`node scripts/convert-legacy.mjs <Noot_save folder>` does the same conversion to a JSON file.
-
 ## Security
 
 - Stored notes are rendered without interpreting raw HTML. The only exception is a bare `<u>` for underline.
@@ -87,30 +77,34 @@ Open **Inställningar → Importera från gamla Noot**. The app reads `%APPDATA%
 ## Project structure
 
 ```text
-src/App.jsx            Interface and workflows
-src/RichEditor.jsx     Rich text editor
-src/richtext.js        HTML ↔ Markdown and cleaning of pasted HTML
-src/Menu.jsx           Dropdowns and context menus
-src/Tooltip.jsx        Shared tooltip
-src/data.js            Tauri calls, browser preview and backup validation
-src/folders.js         Folder hierarchy
-src/place.js           Last open note and folder
-src/legacy.js          Import from Noot 1.x
+src/App.tsx            Interface and workflows
+src/RichEditor.tsx     Rich text editor
+src/richtext.ts        HTML ↔ Markdown and cleaning of pasted HTML
+src/Menu.tsx           Dropdowns and context menus
+src/Tooltip.tsx        Shared tooltip
+src/IconButton.tsx     Buttons that only show an icon
+src/Modal.tsx          The frame around every dialog
+src/Toast.tsx          Short messages at the bottom of the window
+src/dialogs/           Folder, link, settings, shortcut and confirm dialogs
+src/lib/ipc.ts         Tauri calls and the browser preview's storage
+src/data.ts            Backup validation and plain text previews
+src/folders.ts         Folder hierarchy
+src/place.ts           Last open note and folder
+src/types.ts           Types for notes, folders and settings
 src-tauri/src/lib.rs   SQLite, Tauri commands and file dialogs
-scripts/               Start, build and conversion scripts
-tests/                 JavaScript tests
+tests/                 Tests, run with Vitest
 ```
 
 ## Stack
 
-|                                                                         |                                | Used for                                                                                                                           |
-| ----------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" />       | **Tauri 2**                    | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs, opening links and the installer              |
-| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust**                       | Everything that touches the computer: the database, backups and exports, reading Noot 1.x data and checking links before they open |
-| <img src="https://cdn.simpleicons.org/react" width="20" alt="" />       | **React**                      | The interface: note list, folders, editor, menus and settings                                                                      |
-| <img src="https://cdn.simpleicons.org/javascript" width="20" alt="" />  | **JavaScript**                 | The language the interface is written in                                                                                           |
-| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" />        | **Vite**                       | Builds the interface, with hot reload during development and the browser preview                                                   |
-| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" />      | **SQLite**                     | Stores notes, folders and settings on your computer (through rusqlite)                                                             |
-| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **react-markdown, remark-gfm** | Show the Markdown a note is stored as, including checklists and tables, in the editor                                              |
-| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **Turndown**                   | Turns what you write and paste, and notes from Noot 1.x, into Markdown                                                             |
-| <img src="https://cdn.simpleicons.org/lucide" width="20" alt="" />      | **Lucide**                     | The icons                                                                                                                          |
+|                                                                         |                                | Used for                                                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| <img src="https://cdn.simpleicons.org/tauri" width="20" alt="" />       | **Tauri 2**                    | Turns the web interface into a Windows app: window, the bridge to Rust, file dialogs, opening links and the installer |
+| <img src="https://cdn.simpleicons.org/rust/CE422B" width="20" alt="" /> | **Rust**                       | Everything that touches the computer: the database, backups and exports, and checking links before they open          |
+| <img src="https://cdn.simpleicons.org/react" width="20" alt="" />       | **React**                      | The interface: note list, folders, editor, menus and settings                                                         |
+| <img src="https://cdn.simpleicons.org/typescript" width="20" alt="" />  | **TypeScript**                 | The language the interface is written in, with strict type checking                                                   |
+| <img src="https://cdn.simpleicons.org/vite" width="20" alt="" />        | **Vite**                       | Builds the interface, with hot reload during development and the browser preview                                      |
+| <img src="https://cdn.simpleicons.org/sqlite" width="20" alt="" />      | **SQLite**                     | Stores notes, folders and settings on your computer (through rusqlite)                                                |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **react-markdown, remark-gfm** | Show the Markdown a note is stored as, including checklists and tables, in the editor                                 |
+| <img src="https://cdn.simpleicons.org/markdown" width="20" alt="" />    | **Turndown**                   | Turns what you write and paste into Markdown                                                                          |
+| <img src="https://cdn.simpleicons.org/lucide" width="20" alt="" />      | **Lucide**                     | The icons                                                                                                             |

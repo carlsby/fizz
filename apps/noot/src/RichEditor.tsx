@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent, MouseEvent, RefObject } from "react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
+import type { Components, UrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   Bold,
@@ -20,6 +22,7 @@ import {
   Undo2,
   Unlink,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
   htmlToMarkdown,
   inlineImage,
@@ -29,6 +32,8 @@ import {
   sanitizeHtml,
 } from "./richtext";
 import { CopyIcon, PasteIcon, ScissorsIcon, SelectIcon } from "./Menu";
+import type { MenuItem, MenuProps } from "./Menu";
+import type { Notify } from "./types";
 
 // Security:
 // - Stored content is Markdown, rendered by react-markdown, which never
@@ -39,19 +44,19 @@ import { CopyIcon, PasteIcon, ScissorsIcon, SelectIcon } from "./Menu";
 // - Images are only allowed as embedded base64 and have a size limit.
 const MAX_IMAGE = 1_500_000;
 const MAX_NOTE = 2_000_000;
-const urlTransform = (url, key) =>
+const urlTransform: UrlTransform = (url, key) =>
   key === "src" && inlineImage.test(url) ? url : defaultUrlTransform(url);
 // External images are never loaded (the CSP blocks them too). They show up as a
 // placeholder that keeps the address, so editing the note does not lose it.
-const markdownComponents = {
+const markdownComponents: Components = {
   img: ({ src, alt }) =>
-    src && inlineImage.test(src) ? (
+    typeof src === "string" && inlineImage.test(src) ? (
       <img src={src} alt={alt || ""} />
     ) : (
       <span
         className="external-image"
         contentEditable={false}
-        data-src={src && /^https?:/i.test(src) ? src : undefined}
+        data-src={typeof src === "string" && /^https?:/i.test(src) ? src : undefined}
         data-alt={alt || undefined}
       >
         [Bild: {alt || "utan beskrivning"}]
@@ -59,15 +64,57 @@ const markdownComponents = {
     ),
 };
 
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function normalizeUrl(input) {
+export function normalizeUrl(input: string): string | null {
   const url = input.trim();
   if (!url) return "";
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return safeHref(url) ? url : null;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url)) return `mailto:${url}`;
   if (/^[^\s/]+\.[^\s]+$/.test(url)) return `https://${url}`;
   return null;
+}
+
+/** A saved selection: paths of child indexes from the editor down to each end, and offsets. */
+interface SavedSelection {
+  start: number[];
+  so: number;
+  end: number[];
+  eo: number;
+}
+
+interface HistoryEntry {
+  html: string;
+  /** The selection after the change. */
+  sel: SavedSelection | null;
+  /** The selection before the change, restored on undo. */
+  before: SavedSelection | null;
+}
+
+/** The toolbar buttons that show whether they are on where the caret is. */
+type FormatState = Partial<
+  Record<
+    "bold" | "italic" | "underline" | "strike" | "heading" | "check" | "ul" | "ol" | "link",
+    boolean
+  >
+>;
+
+/** What App can do with the editor from outside. */
+export interface EditorHandle {
+  focus: () => void;
+}
+
+interface RichEditorProps {
+  /** The note as Markdown. */
+  value: string;
+  readOnly: boolean;
+  onChange: (markdown: string) => void;
+  openMenu: (menu: Omit<MenuProps, "onClose">) => void;
+  notify: Notify;
+  /** Asks for a link address, then calls apply with what was typed (empty removes the link). */
+  requestLink: (current: string, apply: (input: string) => void) => void;
+  openLink: (href: string) => void;
+  handle?: RefObject<EditorHandle | null>;
 }
 
 export default function RichEditor({
@@ -79,20 +126,29 @@ export default function RichEditor({
   requestLink,
   openLink,
   handle,
-}) {
-  const ref = useRef(null);
-  const sourceRef = useRef(null);
+}: RichEditorProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const sourceRef = useRef<HTMLDivElement>(null);
   const emitted = useRef(value);
-  const savedRange = useRef(null);
+  const savedRange = useRef<Range | null>(null);
   const enterInTask = useRef(false);
   const plainPaste = useRef(false);
   const internalDrag = useRef(false);
   // Own undo history. Lists, checkboxes and shortcuts change the DOM directly
   // and therefore never end up in the browser's history.
-  const history = useRef({ stack: [], index: -1, time: 0, kind: "" });
-  const beforeSel = useRef(null);
+  const history = useRef<{ stack: HistoryEntry[]; index: number; time: number; kind: string }>({
+    stack: [],
+    index: -1,
+    time: 0,
+    kind: "",
+  });
+  const beforeSel = useRef<SavedSelection | null>(null);
   const [source, setSource] = useState(value);
-  const [state, setState] = useState({});
+  const [state, setState] = useState<FormatState>({});
+  // The editor element is mounted before any effect or event handler runs, and getSelection
+  // only returns null in a document without a window. Both helpers say so to TypeScript.
+  const editor = () => ref.current as HTMLDivElement;
+  const selection = () => getSelection() as Selection;
 
   const rendered = useMemo(
     () => (
@@ -108,18 +164,18 @@ export default function RichEditor({
   );
 
   const markEmpty = () => {
-    const el = ref.current;
-    const empty = !el.textContent.trim() && !el.querySelector("img,hr,table,li");
+    const el = editor();
+    const empty = !el.textContent?.trim() && !el.querySelector("img,hr,table,li");
     el.toggleAttribute("data-empty", empty);
   };
 
   useLayoutEffect(() => {
-    const copy = sourceRef.current.cloneNode(true);
+    const copy = (sourceRef.current as HTMLDivElement).cloneNode(true) as HTMLDivElement;
     prepareEditorDom(copy);
-    ref.current.innerHTML = copy.innerHTML.trim() || "<p><br></p>";
+    editor().innerHTML = copy.innerHTML.trim() || "<p><br></p>";
     markEmpty();
     history.current = {
-      stack: [{ html: ref.current.innerHTML, sel: null, before: null }],
+      stack: [{ html: editor().innerHTML, sel: null, before: null }],
       index: 0,
       time: 0,
       kind: "",
@@ -138,19 +194,21 @@ export default function RichEditor({
     document.execCommand("defaultParagraphSeparator", false, "p");
   }, []);
 
-  const caretNode = () => {
-    const sel = getSelection();
+  // The element the caret is in, or null when the caret is outside the editor.
+  const caretNode = (): Element | null => {
+    const sel = selection();
     if (!sel.rangeCount) return null;
-    let node = sel.getRangeAt(0).startContainer;
+    let node: Node | null = sel.getRangeAt(0).startContainer;
     if (node.nodeType === 3) node = node.parentNode;
-    return ref.current?.contains(node) ? node : null;
+    // A text node's parent is an element, and so is any other start container in the editor.
+    return node && ref.current?.contains(node) ? (node as Element) : null;
   };
-  const closest = (selector) => caretNode()?.closest(selector) || null;
+  const closest = (selector: string) => caretNode()?.closest(selector) || null;
 
   const normalize = () => {
-    const el = ref.current;
+    const el = editor();
     for (const li of el.querySelectorAll("li")) {
-      const inChecklist = li.parentNode.matches("ul.checklist");
+      const inChecklist = !!li.parentElement?.matches("ul.checklist");
       if (inChecklist && !li.hasAttribute("data-checked")) li.setAttribute("data-checked", "false");
       if (!inChecklist && li.hasAttribute("data-checked")) li.removeAttribute("data-checked");
     }
@@ -159,8 +217,9 @@ export default function RichEditor({
     for (const ul of el.querySelectorAll("ul.checklist")) if (!ul.children.length) ul.remove();
   };
 
-  const pathOf = (node) => {
-    const path = [];
+  const pathOf = (start: Node): number[] | null => {
+    let node: Node | null = start;
+    const path: number[] = [];
     while (node && node !== ref.current) {
       if (!node.parentNode) return null;
       path.unshift(Array.prototype.indexOf.call(node.parentNode.childNodes, node));
@@ -168,30 +227,30 @@ export default function RichEditor({
     }
     return node ? path : null;
   };
-  const nodeAt = (path) => {
-    let node = ref.current;
+  const nodeAt = (path: number[] | null | undefined) => {
+    let node: Node | null | undefined = ref.current;
     for (const i of path || []) node = node?.childNodes[i];
     return node;
   };
   const saveSel = () => {
-    const sel = getSelection();
+    const sel = selection();
     if (!sel.rangeCount || !ref.current) return null;
     const r = sel.getRangeAt(0);
     const start = pathOf(r.startContainer),
       end = pathOf(r.endContainer);
     return start && end ? { start, so: r.startOffset, end, eo: r.endOffset } : null;
   };
-  const loadSel = (saved) => {
-    const sel = getSelection();
+  const loadSel = (saved: SavedSelection | null) => {
+    const sel = selection();
     const r = document.createRange();
     const a = saved && nodeAt(saved.start),
       b = saved && nodeAt(saved.end);
     try {
-      if (!a || !b) throw 0;
+      if (!saved || !a || !b) throw 0;
       r.setStart(a, Math.min(saved.so, len(a)));
       r.setEnd(b, Math.min(saved.eo, len(b)));
     } catch {
-      r.selectNodeContents(ref.current);
+      r.selectNodeContents(editor());
       r.collapse(false);
     }
     sel.removeAllRanges();
@@ -200,22 +259,24 @@ export default function RichEditor({
   const markBefore = () => {
     if (!beforeSel.current) beforeSel.current = saveSel();
   };
-  const record = (kind) => {
+  const record = (kind: string) => {
     const h = history.current;
-    const html = ref.current.innerHTML;
+    const html = editor().innerHTML;
     const sel = saveSel();
     const before = beforeSel.current;
     beforeSel.current = null;
     if (h.stack[h.index]?.html === html) return;
     const now = Date.now();
+    const last = h.stack[h.index];
     const group =
+      last &&
       kind &&
       kind === h.kind &&
       now - h.time < 1000 &&
       h.index === h.stack.length - 1 &&
       h.index > 0;
     h.stack.length = h.index + 1;
-    if (group) h.stack[h.index] = { ...h.stack[h.index], html, sel };
+    if (group) h.stack[h.index] = { ...last, html, sel };
     else {
       h.stack.push({ html, sel, before });
       if (h.stack.length > 300) h.stack.shift();
@@ -224,16 +285,17 @@ export default function RichEditor({
     h.time = now;
     h.kind = kind;
   };
-  const travel = (step) => {
+  const travel = (step: number) => {
     const h = history.current;
     const target = h.index + step;
     if (readOnly || target < 0 || target >= h.stack.length) return;
     const from = h.stack[h.index];
+    const entry = h.stack[target];
+    if (!from || !entry) return;
     h.index = target;
     h.kind = "";
-    const entry = h.stack[target];
-    ref.current.innerHTML = entry.html;
-    ref.current.focus({ preventScroll: true });
+    editor().innerHTML = entry.html;
+    editor().focus({ preventScroll: true });
     loadSel(step < 0 ? from.before || entry.sel : entry.sel);
     emit(false);
     updateState();
@@ -242,8 +304,8 @@ export default function RichEditor({
   const redo = () => travel(1);
 
   useEffect(() => {
-    const el = ref.current;
-    const onBeforeInput = (e) => {
+    const el = editor();
+    const onBeforeInput = (e: InputEvent) => {
       if (e.inputType === "historyUndo" || e.inputType === "historyRedo") {
         e.preventDefault();
         travel(e.inputType === "historyUndo" ? -1 : 1);
@@ -254,7 +316,7 @@ export default function RichEditor({
   });
 
   const emit = useCallback(
-    (kind = "") => {
+    (kind: string | false = "") => {
       if (!ref.current) return;
       normalize();
       markEmpty();
@@ -284,12 +346,13 @@ export default function RichEditor({
       underline: document.queryCommandState("underline"),
       strike: document.queryCommandState("strikeThrough"),
       heading: block === "h2" || block === "h1" || block === "h3",
-      check: !!li?.parentNode.matches("ul.checklist"),
-      ul: !!li && li.parentNode.matches("ul:not(.checklist)"),
-      ol: !!li && li.parentNode.nodeName === "OL",
+      check: !!li?.parentElement?.matches("ul.checklist"),
+      ul: !!li?.parentElement?.matches("ul:not(.checklist)"),
+      ol: li?.parentElement?.nodeName === "OL",
       link: !!closest("a"),
     };
-    setState((prev) => (Object.keys(next).some((k) => prev[k] !== next[k]) ? next : prev));
+    const keys = Object.keys(next) as (keyof FormatState)[];
+    setState((prev) => (keys.some((k) => prev[k] !== next[k]) ? next : prev));
   }, []);
 
   useEffect(() => {
@@ -298,22 +361,22 @@ export default function RichEditor({
   }, [updateState]);
 
   const saveRange = () => {
-    const sel = getSelection();
+    const sel = selection();
     savedRange.current =
-      sel.rangeCount && ref.current.contains(sel.getRangeAt(0).commonAncestorContainer)
+      sel.rangeCount && editor().contains(sel.getRangeAt(0).commonAncestorContainer)
         ? sel.getRangeAt(0).cloneRange()
         : null;
   };
   const restore = () => {
-    ref.current.focus({ preventScroll: true });
+    editor().focus({ preventScroll: true });
     if (savedRange.current) {
-      const sel = getSelection();
+      const sel = selection();
       sel.removeAllRanges();
       sel.addRange(savedRange.current);
     }
   };
 
-  const exec = (command, arg) => {
+  const exec = (command: string, arg?: string) => {
     if (readOnly) return;
     if (document.activeElement !== ref.current) restore();
     markBefore();
@@ -328,12 +391,12 @@ export default function RichEditor({
   };
 
   // Applying the same level again turns the block back into body text.
-  const setBlock = (tag) => {
+  const setBlock = (tag: string) => {
     const block = document.queryCommandValue("formatBlock").toLowerCase();
     exec("formatBlock", block === tag ? "<p>" : `<${tag}>`);
   };
 
-  const toggleTask = (li) => {
+  const toggleTask = (li: Element | null) => {
     if (readOnly || !li) return;
     markBefore();
     li.setAttribute("data-checked", li.getAttribute("data-checked") === "true" ? "false" : "true");
@@ -342,15 +405,21 @@ export default function RichEditor({
 
   // Lists are built here instead of with execCommand, because Chrome otherwise
   // merges a new list with an adjacent list of another kind.
-  const len = (node) => (node.nodeType === 3 ? node.textContent.length : node.childNodes.length);
-  const makeList = (kind) => {
+  const len = (node: Node) =>
+    node.nodeType === 3 ? (node.textContent ?? "").length : node.childNodes.length;
+  const makeList = (kind: "ul" | "ol" | "check") => {
     if (readOnly) return;
     if (document.activeElement !== ref.current) restore();
     markBefore();
-    const sel = getSelection();
+    const sel = selection();
     if (!sel.rangeCount) return;
     const range = sel.getRangeAt(0);
-    const keep = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+    const keep: [Node, number, Node, number] = [
+      range.startContainer,
+      range.startOffset,
+      range.endContainer,
+      range.endOffset,
+    ];
     const put = () => {
       const r = document.createRange();
       r.setStart(keep[0], Math.min(keep[1], len(keep[0])));
@@ -359,16 +428,17 @@ export default function RichEditor({
       sel.addRange(r);
     };
     const tag = kind === "ol" ? "OL" : "UL";
-    const style = (list) => {
+    const style = (list: Element) => {
       if (kind === "check") list.className = "checklist";
       else list.removeAttribute("class");
     };
     const li = closest("li");
-    if (li) {
-      const list = li.parentNode;
+    // A list item's parent is always a list element.
+    if (li?.parentElement) {
+      const list = li.parentElement;
       const same = list.nodeName === tag && list.matches(".checklist") === (kind === "check");
       if (same) return exec(tag === "OL" ? "insertOrderedList" : "insertUnorderedList");
-      let target = list;
+      let target: Element = list;
       if (list.nodeName !== tag) {
         target = document.createElement(tag);
         target.append(...list.childNodes);
@@ -410,18 +480,18 @@ export default function RichEditor({
     if (readOnly) return;
     saveRange();
     const anchor = closest("a");
-    requestLink(anchor?.getAttribute("href") || "", (input) => {
+    requestLink(anchor?.getAttribute("href") || "", (input: string) => {
       restore();
       if (anchor) {
         const range = document.createRange();
         range.selectNodeContents(anchor);
-        getSelection().removeAllRanges();
-        getSelection().addRange(range);
+        selection().removeAllRanges();
+        selection().addRange(range);
       }
       if (!input) return anchor && exec("unlink");
       const url = normalizeUrl(input);
       if (!url) return notify("Länken måste börja med http, https eller mailto.", "error");
-      if (getSelection().isCollapsed)
+      if (selection().isCollapsed)
         exec("insertHTML", `<a href="${escapeHtml(url)}">${escapeHtml(input.trim())}</a>`);
       else exec("createLink", url);
     });
@@ -432,12 +502,12 @@ export default function RichEditor({
     if (!anchor) return;
     const range = document.createRange();
     range.selectNodeContents(anchor);
-    getSelection().removeAllRanges();
-    getSelection().addRange(range);
+    selection().removeAllRanges();
+    selection().addRange(range);
     exec("unlink");
   };
 
-  const insertImage = (file) => {
+  const insertImage = (file: Blob) => {
     if (file.size > MAX_IMAGE) return notify("Bilden får vara högst 1,5 MB.", "error");
     const reader = new FileReader();
     reader.onload = () => {
@@ -448,7 +518,8 @@ export default function RichEditor({
     reader.readAsDataURL(file);
   };
 
-  const insertTransfer = (data) => {
+  const insertTransfer = (data: DataTransfer | null) => {
+    if (!data) return;
     const file = [...(data.files || [])].find((f) => f.type.startsWith("image/"));
     if (file) return insertImage(file);
     const html = data.getData("text/html");
@@ -460,7 +531,7 @@ export default function RichEditor({
     if (text) exec("insertText", text);
   };
 
-  const pasteFromClipboard = async (plain) => {
+  const pasteFromClipboard = async (plain: boolean) => {
     try {
       if (!plain && navigator.clipboard.read) {
         const items = await navigator.clipboard.read();
@@ -491,12 +562,12 @@ export default function RichEditor({
 
   // Markdown shortcuts: "- ", "1. ", "[] " and "# " at the start of a line.
   const autoFormat = () => {
-    const sel = getSelection();
+    const sel = selection();
     if (!sel.isCollapsed) return false;
     const block = closest("p, div:not(.rich-editor)");
     if (!block || block.closest("li")) return false;
-    const text = block.textContent.replace(/\u00a0/g, " ");
-    const patterns = [
+    const text = (block.textContent ?? "").replace(/\u00a0/g, " ");
+    const patterns: [RegExp, () => void][] = [
       [/^[-*] $/, () => toggleBullets()],
       [/^1[.)] $/, () => toggleNumbers()],
       [/^\[ ?\] $/, () => toggleChecklist()],
@@ -513,32 +584,36 @@ export default function RichEditor({
     return true;
   };
 
-  const onInput = (e) => {
+  const onInput = (e: FormEvent<HTMLDivElement>) => {
     if (enterInTask.current) {
       enterInTask.current = false;
       const li = closest("li");
-      if (li?.parentNode.matches("ul.checklist")) li.setAttribute("data-checked", "false");
+      if (li?.parentElement?.matches("ul.checklist")) li.setAttribute("data-checked", "false");
     }
-    const type = e.nativeEvent.inputType || "";
+    const input = e.nativeEvent as InputEvent;
+    const type = input.inputType || "";
     let kind = "";
-    if (type === "insertText" && e.nativeEvent.data && !/\s/.test(e.nativeEvent.data))
-      kind = "type";
+    if (type === "insertText" && input.data && !/\s/.test(input.data)) kind = "type";
     else if (type.startsWith("delete") && type !== "deleteByCut") kind = "delete";
-    if (e.nativeEvent.data === " " && autoFormat()) kind = "";
+    if (input.data === " " && autoFormat()) kind = "";
     emit(kind);
   };
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Windows reports AltGr as Ctrl+Alt, and it should keep typing characters.
     const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
     // Digits are read by physical key, since Shift+7 types "/" on Swedish keyboards.
-    const blockKeys = {
+    const blockKeys: Record<string, () => void> = {
       Digit0: () => exec("formatBlock", "<p>"),
       Digit1: () => setBlock("h1"),
       Digit2: () => setBlock("h2"),
       Digit3: () => setBlock("h3"),
     };
-    const listKeys = { Digit7: toggleNumbers, Digit8: toggleBullets, Digit9: toggleChecklist };
+    const listKeys: Record<string, () => void> = {
+      Digit7: toggleNumbers,
+      Digit8: toggleBullets,
+      Digit9: toggleChecklist,
+    };
     const byDigit = mod && (e.shiftKey ? listKeys : blockKeys)[e.code];
     if (byDigit) {
       e.preventDefault();
@@ -586,30 +661,30 @@ export default function RichEditor({
     }
   };
 
-  const onMouseDown = (e) => {
-    const li = e.target.closest?.("li[data-checked]");
-    if (!li || !ref.current.contains(li)) return;
+  const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const li = (e.target as Element).closest?.("li[data-checked]");
+    if (!li || !editor().contains(li)) return;
     const box = li.getBoundingClientRect();
     if (e.clientX - box.left > 26 || e.clientY - box.top > 28) return;
     e.preventDefault();
     toggleTask(li);
   };
 
-  const onClick = (e) => {
-    const anchor = e.target.closest?.("a");
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    const anchor = (e.target as Element).closest?.("a");
     if (!anchor) return;
     e.preventDefault();
     const href = anchor.getAttribute("href");
     if ((e.ctrlKey || e.metaKey || readOnly) && safeHref(href)) openLink(href);
   };
 
-  const onContextMenu = (e) => {
+  const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
     // Like native apps: right-clicking outside the selection moves the caret there,
     // right-clicking on the selection keeps it.
     const point = document.caretRangeFromPoint?.(e.clientX, e.clientY);
-    const sel = getSelection();
+    const sel = selection();
     const current = sel.rangeCount ? sel.getRangeAt(0) : null;
     const onSelection =
       current &&
@@ -617,19 +692,19 @@ export default function RichEditor({
       caretNode() &&
       point &&
       current.isPointInRange(point.startContainer, point.startOffset);
-    if (point && !onSelection && ref.current.contains(point.startContainer)) {
-      if (!readOnly) ref.current.focus({ preventScroll: true });
+    if (point && !onSelection && editor().contains(point.startContainer)) {
+      if (!readOnly) editor().focus({ preventScroll: true });
       sel.removeAllRanges();
       sel.addRange(point);
     }
     saveRange();
-    const hasSelection = !getSelection().isCollapsed;
-    const anchor = e.target.closest?.("a") || closest("a");
-    const run = (fn) => () => {
+    const hasSelection = !selection().isCollapsed;
+    const anchor = (e.target as Element).closest?.("a") || closest("a");
+    const run = (fn: () => void) => () => {
       restore();
       fn();
     };
-    const items = [];
+    const items: MenuItem[] = [];
     if (anchor) {
       const href = anchor.getAttribute("href");
       items.push(
@@ -637,7 +712,7 @@ export default function RichEditor({
           label: "Öppna länk",
           icon: ExternalLink,
           disabled: !safeHref(href),
-          onSelect: () => openLink(href),
+          onSelect: () => openLink(href ?? ""),
         },
         {
           label: "Kopiera länk",
@@ -797,11 +872,11 @@ export default function RichEditor({
         icon: SelectIcon,
         shortcut: "Ctrl A",
         onSelect: () => {
-          ref.current.focus();
+          editor().focus();
           const range = document.createRange();
-          range.selectNodeContents(ref.current);
-          getSelection().removeAllRanges();
-          getSelection().addRange(range);
+          range.selectNodeContents(editor());
+          selection().removeAllRanges();
+          selection().addRange(range);
         },
       },
     );
@@ -813,14 +888,20 @@ export default function RichEditor({
       focus: () => {
         ref.current?.focus();
         const range = document.createRange();
-        range.selectNodeContents(ref.current);
+        range.selectNodeContents(editor());
         range.collapse(false);
-        getSelection().removeAllRanges();
-        getSelection().addRange(range);
+        selection().removeAllRanges();
+        selection().addRange(range);
       },
     };
 
-  const tool = (icon, label, keys, active, onClick) => ({ icon, label, keys, active, onClick });
+  const tool = (
+    icon: LucideIcon,
+    label: string,
+    keys: string,
+    active: boolean | undefined,
+    onClick: () => void,
+  ) => ({ icon, label, keys, active, onClick });
   const tools = [
     tool(Heading2, "Rubrik", "Ctrl 2", state.heading, toggleHeading),
     null,
@@ -903,9 +984,9 @@ export default function RichEditor({
           if (readOnly) return;
           const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
           if (range) {
-            ref.current.focus();
-            getSelection().removeAllRanges();
-            getSelection().addRange(range);
+            editor().focus();
+            selection().removeAllRanges();
+            selection().addRange(range);
           }
           insertTransfer(e.dataTransfer);
         }}

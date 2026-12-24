@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, path::Path, sync::Mutex};
+use std::sync::Mutex;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -363,43 +363,6 @@ fn file_name(title: &str) -> String {
     }
 }
 
-const LEGACY_FILES: [&str; 4] = ["folders.db", "categories.db", "tasks.db", "paintings.db"];
-
-fn read_legacy_dir(dir: &Path) -> Result<Option<HashMap<String, String>>, String> {
-    if !dir.join("categories.db").is_file() || !dir.join("tasks.db").is_file() {
-        return Ok(None);
-    }
-    let mut files = HashMap::new();
-    for name in LEGACY_FILES {
-        let path = dir.join(name);
-        if !path.is_file() {
-            continue;
-        }
-        let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
-        if size > 50_000_000 {
-            return Err(format!("{name} är större än 50 MB."));
-        }
-        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-        files.insert(
-            name.to_string(),
-            String::from_utf8_lossy(&bytes).into_owned(),
-        );
-    }
-    Ok(Some(files))
-}
-
-/// Reads the old Noot's NeDB files from %APPDATA%/Noot/Noot_save without changing them.
-#[tauri::command]
-fn read_legacy_noot(app: tauri::AppHandle) -> Result<Option<HashMap<String, String>>, String> {
-    let base = app.path().data_dir().map_err(|e| e.to_string())?;
-    for name in ["Noot", "noot"] {
-        if let Some(files) = read_legacy_dir(&base.join(name).join("Noot_save"))? {
-            return Ok(Some(files));
-        }
-    }
-    Ok(None)
-}
-
 #[tauri::command]
 fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
     let parsed = tauri::Url::parse(&url).map_err(|_| "Ogiltig länk".to_string())?;
@@ -440,7 +403,6 @@ pub fn run() {
             import_backup,
             export_backup,
             export_note,
-            read_legacy_noot,
             open_link
         ])
         .run(tauri::generate_context!())
@@ -525,18 +487,6 @@ mod tests {
         assert_eq!(file_name("  "), "anteckning");
         assert_eq!(file_name("con"), "anteckning");
         assert_eq!(file_name("slut..."), "slut");
-    }
-    #[test]
-    fn legacy_reader_needs_categories_and_tasks() {
-        let dir = std::env::temp_dir().join(format!("noot-legacy-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("tasks.db"), "{}").unwrap();
-        assert!(read_legacy_dir(&dir).unwrap().is_none());
-        std::fs::write(dir.join("categories.db"), "{\"_id\":\"a\"}").unwrap();
-        let files = read_legacy_dir(&dir).unwrap().unwrap();
-        assert_eq!(files.len(), 2);
-        assert!(files["categories.db"].contains("_id"));
-        std::fs::remove_dir_all(&dir).ok();
     }
     #[test]
     fn new_database_starts_empty() {

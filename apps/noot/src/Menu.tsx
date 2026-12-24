@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -8,35 +9,84 @@ import {
   Scissors as ScissorsIcon,
   TextSelect as SelectIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { Notify } from "./types";
 
 // Shared menu for dropdowns and right-click.
-// items: { label, icon, onSelect, danger, disabled, checked, shortcut, items, depth }
-//        { type: "separator" } | { type: "label", label }
 
-const actionable = (item) => item && !item.type && !item.disabled && (item.onSelect || item.items);
+/** A menu entry that does something: runs onSelect, or opens a submenu with items. */
+export interface MenuAction {
+  type?: undefined;
+  label: string;
+  icon?: LucideIcon;
+  onSelect?: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+  /** Set (true or false) for a choice among several, shown with a check mark. */
+  checked?: boolean;
+  shortcut?: string;
+  items?: MenuItem[];
+  /** Indents the label, for folders in a folder tree. */
+  depth?: number;
+}
 
-export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub = false }) {
-  const ref = useRef(null);
+export type MenuItem = MenuAction | { type: "separator" } | { type: "label"; label: string };
+
+export interface MenuProps {
+  /** Where a right-click menu opens. */
+  x?: number;
+  y?: number;
+  /** The button a dropdown or submenu opens from. */
+  anchor?: DOMRect | undefined;
+  align?: "start" | "end";
+  items: MenuItem[];
+  /** backOnly closes just this submenu and goes back to its parent. */
+  onClose: (backOnly?: boolean) => void;
+  label?: string;
+  sub?: boolean;
+}
+
+const actionable = (item: MenuItem | undefined): item is MenuAction =>
+  !!item && !item.type && !item.disabled && !!(item.onSelect || item.items);
+
+export function Menu({
+  x = 0,
+  y = 0,
+  anchor,
+  align = "start",
+  items,
+  onClose,
+  label,
+  sub = false,
+}: MenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: -9999, top: -9999 });
   // A dropdown opens with the current choice highlighted.
   const [active, setActive] = useState(() =>
-    anchor && !sub ? items.findIndex((item) => item.checked) : -1,
+    anchor && !sub ? items.findIndex((item) => !item.type && item.checked) : -1,
   );
-  const [openSub, setOpenSub] = useState(null);
-  const itemRefs = useRef([]);
-  const returnFocus = useRef(sub ? null : document.activeElement);
+  const [openSub, setOpenSub] = useState<number | null>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const returnFocus = useRef(sub ? null : (document.activeElement as HTMLElement | null));
+  /** The item at index, unless it is a separator or a label. */
+  const actionAt = (index: number | null) => {
+    const item = index == null ? undefined : items[index];
+    return item && !item.type ? item : undefined;
+  };
+  const openItem = actionAt(openSub);
 
   useLayoutEffect(() => {
     const el = ref.current;
+    if (!el) return;
     // Use the top layer so the menu also shows above open dialogs.
     if (!sub && el.showPopover && !el.matches(":popover-open")) el.showPopover();
-    const checked = el.querySelector('[aria-checked="true"]');
+    const checked = el.querySelector<HTMLElement>('[aria-checked="true"]');
     if (anchor && checked) el.scrollTop = checked.offsetTop - el.clientHeight / 2;
     const { width, height } = el.getBoundingClientRect();
     const vw = innerWidth,
       vh = innerHeight,
       m = 6;
-    let left, top;
+    let left: number, top: number;
     if (anchor) {
       if (sub) {
         left = anchor.right - 2;
@@ -63,12 +113,14 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
     if (sub) return;
     ref.current?.focus({ preventScroll: true });
     // The button that opened the menu closes it itself on click.
-    const outside = (e) => {
-      if (!e.target.closest?.('.context-menu, [aria-haspopup][aria-expanded="true"]')) onClose();
+    // The target may be the document, which has no closest().
+    const outside = (e: Event) => {
+      const target = e.target as Element;
+      if (!target.closest?.('.context-menu, [aria-haspopup][aria-expanded="true"]')) onClose();
     };
     const close = () => onClose();
-    const scrolled = (e) => {
-      if (!e.target.closest?.(".context-menu")) onClose();
+    const scrolled = (e: Event) => {
+      if (!(e.target as Element).closest?.(".context-menu")) onClose();
     };
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("blur", close);
@@ -79,7 +131,10 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
     return () => {
       // Give focus back unless something else has taken it (a dialog, for example).
       const active = document.activeElement;
-      if (previous?.isConnected && (!active || active === document.body || menuEl.contains(active)))
+      if (
+        previous?.isConnected &&
+        (!active || active === document.body || menuEl?.contains(active))
+      )
         previous.focus({ preventScroll: true });
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("blur", close);
@@ -92,7 +147,7 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
     if (active >= 0) itemRefs.current[active]?.focus({ preventScroll: true });
   }, [active]);
 
-  const choose = (item, index) => {
+  const choose = (item: MenuItem | undefined, index: number) => {
     if (!actionable(item)) return;
     if (item.items) {
       setActive(index);
@@ -100,10 +155,10 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
       return;
     }
     onClose();
-    item.onSelect();
+    item.onSelect?.();
   };
 
-  const move = (dir) => {
+  const move = (dir: number) => {
     const n = items.length;
     let i = active;
     for (let step = 0; step < n; step++) {
@@ -112,14 +167,14 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
     }
   };
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: KeyboardEvent) => {
     if (openSub != null && e.key !== "Escape") return;
     if (e.key === "ArrowDown") move(1);
     else if (e.key === "ArrowUp") move(-1);
     else if (e.key === "Home") {
       setActive(-1);
       requestAnimationFrame(() => move(1));
-    } else if (e.key === "ArrowRight" && items[active]?.items) setOpenSub(active);
+    } else if (e.key === "ArrowRight" && actionAt(active)?.items) setOpenSub(active);
     else if (e.key === "ArrowLeft" && sub) onClose(true);
     else if (e.key === "Enter" || e.key === " ") choose(items[active], active);
     else if (e.key === "Escape") onClose(sub);
@@ -155,7 +210,9 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
         return (
           <button
             key={i}
-            ref={(el) => (itemRefs.current[i] = el)}
+            ref={(el) => {
+              itemRefs.current[i] = el;
+            }}
             type="button"
             role={radio ? "menuitemradio" : "menuitem"}
             aria-checked={radio ? !!item.checked : undefined}
@@ -184,12 +241,12 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
           </button>
         );
       })}
-      {openSub != null && items[openSub]?.items && (
+      {openSub != null && openItem?.items && (
         <Menu
           sub
           anchor={itemRefs.current[openSub]?.getBoundingClientRect()}
-          items={items[openSub].items}
-          label={items[openSub].label}
+          items={openItem.items}
+          label={openItem.label}
           onClose={(backOnly) => {
             setOpenSub(null);
             if (backOnly) itemRefs.current[openSub]?.focus();
@@ -205,7 +262,10 @@ export function Menu({ x, y, anchor, align = "start", items, onClose, label, sub
 }
 
 // Cut, copy and paste for plain text fields.
-export function textFieldItems(el, notify) {
+export function textFieldItems(
+  el: HTMLInputElement | HTMLTextAreaElement,
+  notify?: Notify,
+): MenuItem[] {
   const start = el.selectionStart,
     end = el.selectionEnd;
   const hasSelection = start !== end;
@@ -255,7 +315,7 @@ export function textFieldItems(el, notify) {
   ];
 }
 
-export async function pasteText(restore, notify) {
+export async function pasteText(restore: () => void, notify?: Notify) {
   try {
     const text = await navigator.clipboard.readText();
     restore();

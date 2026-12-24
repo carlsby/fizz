@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type {
+  ChangeEvent,
+  CSSProperties,
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  UIEvent,
+} from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
-  ArrowUpFromLine,
   ArrowUpDown,
-  Check,
   CheckCheck,
   ChevronDown,
   ChevronRight,
-  CircleAlert,
   CircleHelp,
-  Info,
   Clock3,
   Copy,
   FilePlus,
@@ -21,7 +24,6 @@ import {
   FolderPlus,
   LoaderCircle,
   Menu,
-  Moon,
   MoreHorizontal,
   Pencil,
   PanelLeftClose,
@@ -29,191 +31,141 @@ import {
   Search,
   Settings2,
   Star,
-  Sun,
   Trash2,
   Undo2,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { folderFamily, folderPath, folderTree, withoutFolder } from "./folders";
 import { version } from "../package.json";
 import { readPlace, resolvePlace, writePlace } from "./place";
-import { api, native, newId, plainText, prepareBackup } from "./data";
-import { prepareLegacyImport } from "./legacy";
+import { newId, plainText, prepareBackup } from "./data";
+import * as ipc from "./lib/ipc";
 import { Menu as PopupMenu, textFieldItems, CopyIcon } from "./Menu";
+import type { MenuItem, MenuProps } from "./Menu";
 import RichEditor from "./RichEditor";
+import type { EditorHandle } from "./RichEditor";
 import { Tooltip } from "./Tooltip";
+import { IconButton } from "./IconButton";
+import { Toast } from "./Toast";
+import type { ToastMessage } from "./Toast";
+import { ConfirmDialog } from "./dialogs/ConfirmDialog";
+import type { ConfirmAction } from "./dialogs/ConfirmDialog";
+import { FolderDialog } from "./dialogs/FolderDialog";
+import { LinkDialog } from "./dialogs/LinkDialog";
+import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { ShortcutsDialog } from "./dialogs/ShortcutsDialog";
 import { safeHref } from "./richtext";
+import type {
+  BuiltInView,
+  // Folder is also an icon from lucide-react.
+  Folder as FolderData,
+  Note,
+  Notify,
+  Place,
+  Snapshot,
+  SortOrder,
+  Theme,
+  View,
+} from "./types";
 
 const DEV = import.meta.env?.DEV;
 
-const labels = {
+const labels: Record<string, string> = {
   all: "Alla anteckningar",
   favorites: "Favoriter",
   recent: "Senaste",
   trash: "Papperskorg",
   unfiled: "Utan mapp",
 };
-const shortcutGroups = [
-  [
-    "Appen",
-    [
-      ["Ny anteckning", "Ctrl N"],
-      ["Sök i aktuell vy", "Ctrl K"],
-      ["Spara direkt", "Ctrl S"],
-      ["Stäng dialog eller meny", "Esc"],
-    ],
-  ],
-  [
-    "Text",
-    [
-      ["Fetstil", "Ctrl B"],
-      ["Kursiv", "Ctrl I"],
-      ["Understruken", "Ctrl U"],
-      ["Genomstruken", "Ctrl Shift X"],
-      ["Rensa formatering", "Ctrl Mellanslag"],
-    ],
-  ],
-  [
-    "Stycken",
-    [
-      ["Rubrik 1, 2 eller 3", "Ctrl 1", "Ctrl 2", "Ctrl 3"],
-      ["Brödtext", "Ctrl 0"],
-      ["Numrerad lista", "Ctrl Shift 7"],
-      ["Punktlista", "Ctrl Shift 8"],
-      ["Checklista", "Ctrl Shift 9"],
-      ["Bocka av punkt", "Ctrl Enter"],
-      ["Ändra indrag i lista", "Tab", "Shift Tab"],
-    ],
-  ],
-  [
-    "Redigering",
-    [
-      ["Ångra", "Ctrl Z"],
-      ["Gör om", "Ctrl Y"],
-      ["Lägg till eller redigera länk", "Ctrl L"],
-      ["Öppna länk", "Ctrl Klick"],
-      ["Klistra in utan format", "Ctrl Shift V"],
-    ],
-  ],
-];
-const dateLabel = (value) =>
+const dateLabel = (value: number) =>
   new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" }).format(value);
-const countWords = (body) => plainText(body).split(/\s+/).filter(Boolean).length;
+const countWords = (body: string) => plainText(body).split(/\s+/).filter(Boolean).length;
 
-function IconButton({ icon: Icon, label, keys, children, ...props }) {
-  return (
-    <button
-      type="button"
-      className="icon-button"
-      data-tip={label}
-      data-keys={keys}
-      aria-label={label}
-      {...props}
-    >
-      {Icon && <Icon size={17} strokeWidth={1.7} />}
-      {children}
-    </button>
-  );
-}
+/** The element an event happened in that matches selector, if the target is an element. */
+const closestTo = (target: EventTarget | null, selector: string) =>
+  target instanceof Element ? target.closest(selector) : null;
+/** Whether a note's folder is in a set of folder ids. Notes without a folder are in none. */
+const inFolders = (family: Set<string>, folderId: string | null) =>
+  folderId !== null && family.has(folderId);
 
-function Modal({ title, children, onClose, wide = false }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const previous = document.activeElement;
-    const dialog = ref.current;
-    dialog.showModal();
-    // showModal focuses the close button, so move on to the text field if there is one.
-    const field = dialog.querySelector(".text-input");
-    field?.focus();
-    field?.select();
-    return () => {
-      dialog.close();
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`modal ${wide ? "wide" : ""}`}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          const r = e.currentTarget.getBoundingClientRect();
-          if (
-            e.clientX < r.left ||
-            e.clientX > r.right ||
-            e.clientY < r.top ||
-            e.clientY > r.bottom
-          )
-            onClose();
-        }
-      }}
-    >
-      <header className="modal-header">
-        <h2>{title}</h2>
-        <IconButton icon={X} label="Stäng dialog" keys="Esc" onClick={onClose} />
-      </header>
-      {children}
-    </dialog>
-  );
-}
+/** The dialog that is open, and what it is about. */
+type Dialog =
+  | { type: "folder"; folder?: FolderData; parent?: string; moveNote?: string }
+  | ConfirmAction
+  | { type: "link"; current: string; apply: (input: string) => void }
+  | { type: "settings" }
+  | { type: "shortcuts" };
+
+/** A menu that is open: everything Menu takes except onClose, which App adds. */
+type OpenMenu = Omit<MenuProps, "onClose">;
+
+/** What is being dragged. */
+type DragItem = { folder: FolderData; note?: undefined } | { note: Note; folder?: undefined };
+
+type SaveState = "saved" | "pending" | "saving" | "error";
 
 export default function App() {
-  const [data, setData] = useState(null);
-  const dataRef = useRef(null);
+  const [data, setData] = useState<Snapshot | null>(null);
+  const dataRef = useRef<Snapshot | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [view, setView] = useState("all");
-  const [selectedId, setSelectedId] = useState(null);
+  const [view, setView] = useState<View>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("updated");
-  const [saveState, setSaveState] = useState("saved");
+  const [sort, setSort] = useState<SortOrder>("updated");
+  const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState("");
-  const [toast, setToast] = useState(null);
-  const [dialog, setDialog] = useState(null);
-  const [folderName, setFolderName] = useState("");
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
   const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState(null);
-  const [linkUrl, setLinkUrl] = useState("");
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [mobileEditor, setMobileEditor] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [narrowNav, setNarrowNav] = useState(() => matchMedia("(max-width: 980px)").matches);
-  const sidebarRef = useRef(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      return new Set(JSON.parse(localStorage.getItem("noot-next.collapsed")) || []);
+      const stored: unknown = JSON.parse(localStorage.getItem("noot-next.collapsed") ?? "null");
+      return new Set(Array.isArray(stored) ? stored.map(String) : []);
     } catch {
-      return new Set();
+      return new Set<string>();
     }
   });
   // What is being dragged ({ folder } or { note }) and the folder it is held over.
-  const dragging = useRef(null);
-  const [dropTarget, setDropTarget] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem("noot-next.theme") || "light");
+  const dragging = useRef<DragItem | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  // Only "light" and "dark" are ever stored, by the settings dialog.
+  const [theme, setTheme] = useState<Theme>(
+    () => (localStorage.getItem("noot-next.theme") as Theme | null) || "light",
+  );
   const [fontSize, setFontSize] = useState(() =>
     Math.min(20, Math.max(14, Number(localStorage.getItem("noot-next.fontSize")) || 16)),
   );
-  const searchRef = useRef(null);
-  const editorHandle = useRef(null);
-  const titleRef = useRef(null);
-  const fileRef = useRef(null);
-  const legacyRef = useRef(null);
-  const pending = useRef(new Map());
-  const saving = useRef(null);
-  const timer = useRef(null);
-  const actionsRef = useRef({});
-  const place = useRef({});
-  const scrollRef = useRef(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const editorHandle = useRef<EditorHandle>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pending = useRef(new Map<string, Note>());
+  const saving = useRef<Promise<void> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const actionsRef = useRef<{
+    createNote: () => void;
+    openSearch: () => void;
+    flush: () => Promise<void>;
+  } | null>(null);
+  // Set by load before anything reads it.
+  const place = useRef<Place>({ view: "all", note: null, editor: false, scroll: 0 });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Every action below runs after the data is loaded, so it is never null there.
+  const snapshot = () => dataRef.current as Snapshot;
 
-  const replaceData = useCallback((next) => {
+  const replaceData = useCallback((next: Snapshot) => {
     dataRef.current = next;
     setData(next);
   }, []);
   // notify("Klart.") or notify("Det gick fel.", "error")
-  const notify = useCallback(
+  const notify = useCallback<Notify>(
     (message, kind = "success") => setToast({ message, kind, id: Date.now() }),
     [],
   );
@@ -240,13 +192,14 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!sidebarOpen) return;
-    const previous = document.activeElement;
+    const previous = document.activeElement as HTMLElement | null;
     const buttons = () =>
-      Array.from(sidebarRef.current.querySelectorAll("button,a[href]")).filter(
-        (el) => !el.disabled,
+      // Links have no disabled property, so they always count.
+      Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>("button,a[href]") ?? []).filter(
+        (el) => !(el as HTMLButtonElement).disabled,
       );
     buttons()[0]?.focus();
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
@@ -258,11 +211,11 @@ export default function App() {
           last = elements.at(-1);
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last?.focus();
         }
         if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first?.focus();
         }
       }
     };
@@ -276,7 +229,7 @@ export default function App() {
   const load = useCallback(async () => {
     setLoadError("");
     try {
-      const result = await api("get_snapshot");
+      const result = await ipc.getSnapshot();
       place.current = resolvePlace(readPlace(), result, Object.keys(labels));
       replaceData(result);
       setView(place.current.view);
@@ -298,8 +251,9 @@ export default function App() {
     saving.current = (async () => {
       try {
         while (pending.current.size) {
-          const [id, note] = pending.current.entries().next().value;
-          await api("save_note", { note });
+          // The loop only runs while the map has entries.
+          const [id, note] = pending.current.entries().next().value as [string, Note];
+          await ipc.saveNote(note);
           if (pending.current.get(id) === note) pending.current.delete(id);
         }
         setSaveState("saved");
@@ -318,7 +272,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("noot-next.collapsed", JSON.stringify([...collapsed]));
   }, [collapsed]);
-  const setFolderOpen = (id, open) =>
+  const setFolderOpen = (id: string, open: boolean) =>
     setCollapsed((current) => {
       const next = new Set(current);
       if (open) next.delete(id);
@@ -328,9 +282,9 @@ export default function App() {
 
   // Files dropped outside the editor would otherwise open in place of the app.
   useEffect(() => {
-    const guard = (e) => {
+    const guard = (e: DragEvent) => {
       if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
-      if (e.target.closest?.('[contenteditable="true"]')) return;
+      if (closestTo(e.target, '[contenteditable="true"]')) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "none";
     };
@@ -343,7 +297,7 @@ export default function App() {
   }, []);
 
   const queueNote = useCallback(
-    (note) => {
+    (note: Note) => {
       pending.current.set(note.id, note);
       setSaveState("pending");
       clearTimeout(timer.current);
@@ -355,10 +309,10 @@ export default function App() {
   );
 
   const updateNote = useCallback(
-    (id, changes) => {
+    (id: string, changes: Partial<Note>) => {
       const current = dataRef.current;
       const old = current?.notes.find((n) => n.id === id);
-      if (!old) return;
+      if (!current || !old) return;
       const note = { ...old, ...changes, updated_at: Date.now() };
       replaceData({
         ...current,
@@ -370,7 +324,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    const beforeUnload = (e) => {
+    const beforeUnload = (e: BeforeUnloadEvent) => {
       if (pending.current.size) {
         e.preventDefault();
         e.returnValue = "";
@@ -381,9 +335,9 @@ export default function App() {
     };
     window.addEventListener("beforeunload", beforeUnload);
     window.addEventListener("blur", onBlur);
-    let dispose,
+    let dispose: (() => void) | undefined,
       cancelled = false;
-    if (native)
+    if (ipc.native)
       import("@tauri-apps/api/window")
         .then(async ({ getCurrentWindow }) => {
           const currentWindow = getCurrentWindow();
@@ -408,7 +362,7 @@ export default function App() {
     };
   }, [flush, notify]);
 
-  const run = async (action) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
     try {
       await action();
@@ -420,12 +374,14 @@ export default function App() {
   };
 
   const createNote = useCallback(
-    (target) => {
-      if (!dataRef.current) return;
+    // Buttons call it with their click event, which counts as no target.
+    (target?: View | ReactMouseEvent) => {
+      const current = dataRef.current;
+      if (!current) return;
       const now = Date.now();
       const place = typeof target === "string" ? target : view;
-      const folderId = dataRef.current.folders.some((f) => f.id === place) ? place : null;
-      const note = {
+      const folderId = current.folders.some((f) => f.id === place) ? place : null;
+      const note: Note = {
         id: newId(),
         title: "",
         body: "",
@@ -436,8 +392,8 @@ export default function App() {
         updated_at: now,
       };
       replaceData({
-        ...dataRef.current,
-        notes: [note, ...dataRef.current.notes],
+        ...current,
+        notes: [note, ...current.notes],
       });
       queueNote(note);
       setSelectedId(note.id);
@@ -459,19 +415,21 @@ export default function App() {
   };
   actionsRef.current = { createNote, openSearch, flush };
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
+      const actions = actionsRef.current;
+      if (!actions) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key.toLowerCase() === "n") {
         e.preventDefault();
-        actionsRef.current.createNote();
+        actions.createNote();
       }
       if (e.key.toLowerCase() === "k") {
         e.preventDefault();
-        actionsRef.current.openSearch();
+        actions.openSearch();
       }
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        actionsRef.current.flush().catch(() => {});
+        actions.flush().catch(() => {});
       }
     };
     window.addEventListener("keydown", onKey);
@@ -496,8 +454,8 @@ export default function App() {
         if (view === "trash" ? !n.trashed : n.trashed) return false;
         if (view === "favorites" && !n.favorite) return false;
         if (view === "unfiled" && n.folder_id) return false;
-        if (!labels[view] && !viewFolders.has(n.folder_id)) return false;
-        return !term || searchIndex.get(n.id).includes(term);
+        if (!labels[view] && !inFolders(viewFolders, n.folder_id)) return false;
+        return !term || !!searchIndex.get(n.id)?.includes(term);
       })
       .sort((a, b) =>
         sort === "title"
@@ -511,7 +469,7 @@ export default function App() {
   const noteFolderPath = selected ? folderPath(folders, selected.folder_id) : [];
   const noteFolder = noteFolderPath.at(-1);
   const liveNotes = notes.filter((n) => !n.trashed);
-  const chooseView = (id) => {
+  const chooseView = (id: View) => {
     setView(id);
     setQuery("");
     setMobileEditor(false);
@@ -519,22 +477,21 @@ export default function App() {
     setFocusMode(false);
     if (id === "recent") setSort("updated");
   };
-  const chooseNote = (note) => {
+  const chooseNote = (note: Note) => {
     setSelectedId(note.id);
     setMobileEditor(true);
   };
 
-  const saveFolder = async (e) => {
-    e.preventDefault();
-    if (!folderName.trim() || busy) return;
+  const saveFolder = async (name: string) => {
+    if (dialog?.type !== "folder" || !name.trim() || busy) return;
     await run(async () => {
-      const folder = {
+      const folder: FolderData = {
         id: dialog.folder?.id || newId(),
-        name: folderName.trim(),
+        name: name.trim(),
         parent_id: (dialog.folder ? dialog.folder.parent_id : dialog.parent) ?? null,
       };
-      await api("save_folder", { folder });
-      const current = dataRef.current;
+      await ipc.saveFolder(folder);
+      const current = snapshot();
       replaceData({
         ...current,
         folders: current.folders.some((f) => f.id === folder.id)
@@ -549,29 +506,29 @@ export default function App() {
     });
   };
 
-  const moveFolder = (id, parentId) => {
-    const current = dataRef.current;
+  const moveFolder = (id: string, parentId: string | null) => {
+    const current = snapshot();
     const old = current.folders.find((f) => f.id === id);
     if (!old || (old.parent_id ?? null) === parentId) return;
     if (parentId && folderFamily(current.folders, id).has(parentId)) return;
     run(async () => {
       const folder = { ...old, parent_id: parentId };
-      await api("save_folder", { folder });
+      await ipc.saveFolder(folder);
       replaceData({
-        ...dataRef.current,
-        folders: dataRef.current.folders.map((f) => (f.id === id ? folder : f)),
+        ...snapshot(),
+        folders: snapshot().folders.map((f) => (f.id === id ? folder : f)),
       });
       if (parentId) setFolderOpen(parentId, true);
-      const target = dataRef.current.folders.find((f) => f.id === parentId);
+      const target = snapshot().folders.find((f) => f.id === parentId);
       notify(target ? `Flyttad till ”${target.name}”.` : "Flyttad till översta nivån.");
     });
   };
 
   // Drag and drop: folders and notes can be dropped on a folder, folders also on the
   // heading (top level) and notes on "Utan mapp". The target is null for both of those.
-  const dragSource = (item) => ({
+  const dragSource = (item: DragItem) => ({
     draggable: true,
-    onDragStart: (e) => {
+    onDragStart: (e: ReactDragEvent) => {
       dragging.current = item;
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("application/x-noot", "");
@@ -581,29 +538,30 @@ export default function App() {
       setDropTarget(null);
     },
   });
-  const dropZone = (key, targetId, accepts) => {
+  const dropZone = (key: string, targetId: string | null, accepts: "folder" | "note" | "any") => {
     const allowed = () => {
       const item = dragging.current;
-      if (!item?.[accepts] && accepts !== "any") return false;
+      if (accepts !== "any" && !item?.[accepts]) return false;
       return !item?.folder || !targetId || !folderFamily(folders, item.folder.id).has(targetId);
     };
     return {
-      onDragOver: (e) => {
+      onDragOver: (e: ReactDragEvent) => {
         if (!dragging.current || !allowed()) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
         setDropTarget(key);
       },
-      onDragLeave: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget))
+      onDragLeave: (e: ReactDragEvent) => {
+        // The element left for is a node, or null when leaving the window.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           setDropTarget((current) => (current === key ? null : current));
       },
-      onDrop: (e) => {
+      onDrop: (e: ReactDragEvent) => {
         const item = dragging.current;
         if (!item || !allowed()) return;
         e.preventDefault();
         setDropTarget(null);
-        if (item.folder) moveFolder(item.folder.id, targetId);
+        if (item.folder !== undefined) moveFolder(item.folder.id, targetId);
         else if (item.note.folder_id !== targetId)
           updateNote(item.note.id, { folder_id: targetId });
       },
@@ -613,17 +571,17 @@ export default function App() {
   const exportBackup = () =>
     run(async () => {
       await flush();
-      if (native) {
-        const path = await api("export_backup");
+      if (ipc.native) {
+        const path = await ipc.exportBackup();
         if (path) notify("Säkerhetskopian är sparad.");
       } else
         download(
-          JSON.stringify(dataRef.current, null, 2),
+          JSON.stringify(snapshot(), null, 2),
           `noot-${new Date().toISOString().slice(0, 10)}.json`,
           "application/json",
         );
     });
-  const download = (text, name, mime) => {
+  const download = (text: string, name: string, mime: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: mime }));
     const a = document.createElement("a");
     a.href = url;
@@ -631,7 +589,7 @@ export default function App() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  const importFile = (e) => {
+  const importFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -641,59 +599,25 @@ export default function App() {
       setDialog({ type: "import", imported, fileName: file.name });
     });
   };
-  const startLegacyImport = (files, source) => {
-    const imported = prepareLegacyImport(files, dataRef.current);
-    if (!imported.notes.length && !imported.folders.length) {
-      notify("Allt från gamla Noot är redan importerat.", "info");
-      return;
-    }
-    setDialog({ type: "import", imported, fileName: source, legacy: true });
-  };
-  const importLegacy = () =>
-    run(async () => {
-      await flush();
-      if (native) {
-        const files = await api("read_legacy_noot");
-        if (files) return startLegacyImport(files, "gamla Noot");
-        notify(
-          "Hittade inte gamla Noot automatiskt. Välj filerna i %APPDATA%\\Noot\\Noot_save.",
-          "info",
-        );
-      }
-      legacyRef.current?.click();
-    });
-  const importLegacyFiles = (e) => {
-    const list = [...(e.target.files || [])];
-    e.target.value = "";
-    if (!list.length) return;
-    run(async () => {
-      const files = {};
-      for (const file of list) {
-        if (file.size > 50_000_000) throw new Error(`${file.name} är större än 50 MB.`);
-        files[file.name.toLowerCase()] = await file.text();
-      }
-      startLegacyImport(files, `${list.length} valda filer`);
-    });
-  };
   const confirmAction = () =>
     run(async () => {
       await flush();
-      if (dialog.type === "deleteFolder") {
-        await api("delete_folder", { id: dialog.folder.id });
-        const path = folderPath(dataRef.current.folders, dialog.folder.id);
-        replaceData(withoutFolder(dataRef.current, dialog.folder.id));
+      if (dialog?.type === "deleteFolder") {
+        await ipc.deleteFolder(dialog.folder.id);
+        const path = folderPath(snapshot().folders, dialog.folder.id);
+        replaceData(withoutFolder(snapshot(), dialog.folder.id));
         if (view === dialog.folder.id) chooseView(path.at(-2)?.id || "all");
         notify("Mappen togs bort. Anteckningarna finns kvar.");
-      } else if (dialog.type === "deleteNote") {
-        await api("delete_note", { id: dialog.note.id });
+      } else if (dialog?.type === "deleteNote") {
+        await ipc.deleteNote(dialog.note.id);
         replaceData({
-          ...dataRef.current,
-          notes: dataRef.current.notes.filter((n) => n.id !== dialog.note.id),
+          ...snapshot(),
+          notes: snapshot().notes.filter((n) => n.id !== dialog.note.id),
         });
         notify("Anteckningen har raderats permanent.");
-      } else if (dialog.type === "import") {
-        await api("import_backup", { data: dialog.imported });
-        const result = await api("get_snapshot");
+      } else if (dialog?.type === "import") {
+        await ipc.importBackup(dialog.imported);
+        const result = await ipc.getSnapshot();
         replaceData(result);
         chooseView("all");
         setSelectedId(dialog.imported.notes[0]?.id || null);
@@ -702,33 +626,35 @@ export default function App() {
       setDialog(null);
     });
 
-  const openMenu = useCallback((config) => setMenu(config), []);
+  const openMenu = useCallback((config: OpenMenu) => setMenu(config), []);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const openFrom = (e, config) => {
+  const openFrom = (e: ReactMouseEvent, config: { items: MenuItem[]; label?: string }) => {
     e.preventDefault();
     e.stopPropagation();
     openMenu({ x: e.clientX, y: e.clientY, ...config });
   };
   // Clicking the same button again closes the menu.
-  const openBelow = (e, config) =>
+  const openBelow = (
+    e: ReactMouseEvent<HTMLElement>,
+    config: { items: MenuItem[]; label?: string; align?: "start" | "end" },
+  ) =>
     menu?.label === config.label
       ? closeMenu()
       : openMenu({ anchor: e.currentTarget.getBoundingClientRect(), ...config });
   const openLink = useCallback(
-    (href) => {
+    (href: string) => {
       if (!safeHref(href)) return;
-      if (native) api("open_link", { url: href }).catch((error) => notify(String(error), "error"));
+      if (ipc.native) ipc.openLink(href).catch((error) => notify(String(error), "error"));
       else window.open(href, "_blank", "noopener,noreferrer");
     },
     [notify],
   );
-  const requestLink = useCallback((current, apply) => {
-    setLinkUrl(current);
+  const requestLink = useCallback((current: string, apply: (input: string) => void) => {
     setDialog({ type: "link", current, apply });
   }, []);
 
-  const duplicateNote = (note) => {
-    const copy = {
+  const duplicateNote = (note: Note) => {
+    const copy: Note = {
       ...note,
       id: newId(),
       title: `${note.title || "Namnlös anteckning"} (kopia)`,
@@ -736,16 +662,16 @@ export default function App() {
       created_at: Date.now(),
       updated_at: Date.now(),
     };
-    replaceData({ ...dataRef.current, notes: [copy, ...dataRef.current.notes] });
+    replaceData({ ...snapshot(), notes: [copy, ...snapshot().notes] });
     queueNote(copy);
     setSelectedId(copy.id);
     if (view === "trash") setView("all");
   };
-  const exportNote = (note) =>
+  const exportNote = (note: Note) =>
     run(async () => {
       await flush();
-      if (native) {
-        const path = await api("export_note", { id: note.id });
+      if (ipc.native) {
+        const path = await ipc.exportNote(note.id);
         if (path) notify("Anteckningen är exporterad.");
       } else
         download(
@@ -754,15 +680,15 @@ export default function App() {
           "text/markdown",
         );
     });
-  const trashNote = (note) => {
+  const trashNote = (note: Note) => {
     updateNote(note.id, { trashed: true });
     notify("Flyttad till papperskorgen. Du kan återställa den där.");
   };
-  const restoreNote = (note) => {
+  const restoreNote = (note: Note) => {
     updateNote(note.id, { trashed: false });
     notify("Anteckningen har återställts.");
   };
-  const folderChoices = (note) => [
+  const folderChoices = (note: Note): MenuItem[] => [
     {
       label: "Utan mapp",
       checked: !note.folder_id,
@@ -778,13 +704,10 @@ export default function App() {
     {
       label: "Ny mapp…",
       icon: Plus,
-      onSelect: () => {
-        setFolderName("");
-        setDialog({ type: "folder", moveNote: note.id });
-      },
+      onSelect: () => setDialog({ type: "folder", moveNote: note.id }),
     },
   ];
-  const noteItems = (note) =>
+  const noteItems = (note: Note): MenuItem[] =>
     note.trashed
       ? [
           { label: "Öppna", icon: FileText, onSelect: () => chooseNote(note) },
@@ -828,7 +751,7 @@ export default function App() {
           },
         ];
   // Where a folder can go: anywhere except into itself or its own subfolders.
-  const parentChoices = (folder) => {
+  const parentChoices = (folder: FolderData): MenuItem[] => {
     const all = dataRef.current?.folders || [];
     const family = folderFamily(all, folder.id);
     const parentId = folderPath(all, folder.id).at(-2)?.id ?? null;
@@ -848,25 +771,19 @@ export default function App() {
         })),
     ];
   };
-  const folderItems = (folder) => [
+  const folderItems = (folder: FolderData): MenuItem[] => [
     { label: "Ny anteckning här", icon: FilePlus, onSelect: () => createNote(folder.id) },
     {
       label: "Ny undermapp…",
       icon: FolderPlus,
-      onSelect: () => {
-        setFolderName("");
-        setDialog({ type: "folder", parent: folder.id });
-      },
+      onSelect: () => setDialog({ type: "folder", parent: folder.id }),
     },
     { label: "Flytta till", icon: FolderInput, items: parentChoices(folder) },
     { type: "separator" },
     {
       label: "Byt namn…",
       icon: Pencil,
-      onSelect: () => {
-        setFolderName(folder.name);
-        setDialog({ type: "folder", folder });
-      },
+      onSelect: () => setDialog({ type: "folder", folder }),
     },
     {
       label: "Ta bort mapp…",
@@ -875,7 +792,7 @@ export default function App() {
       onSelect: () => setDialog({ type: "deleteFolder", folder }),
     },
   ];
-  const viewItems = (id) => [
+  const viewItems = (id: View): MenuItem[] => [
     { label: "Öppna", icon: FileText, onSelect: () => chooseView(id) },
     { label: "Ny anteckning", icon: FilePlus, onSelect: () => createNote(id) },
   ];
@@ -883,11 +800,13 @@ export default function App() {
   // Right-click everywhere: custom menus where they exist, otherwise cut/copy/paste
   // in text fields. The webview's own menu is only available during development.
   useEffect(() => {
-    const onContext = (e) => {
+    const onContext = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
-      const field = e.target.closest?.(
+      // The selector only matches text fields.
+      const field = closestTo(
+        e.target,
         'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="url"]',
-      );
+      ) as HTMLInputElement | HTMLTextAreaElement | null;
       if (field) {
         e.preventDefault();
         setMenu({
@@ -898,7 +817,7 @@ export default function App() {
         });
         return;
       }
-      const text = getSelection().toString();
+      const text = getSelection()?.toString();
       if (text) {
         e.preventDefault();
         setMenu({
@@ -949,7 +868,7 @@ export default function App() {
     };
     writePlace(place.current);
   }, [loaded, view, shownId, mobileEditor]);
-  const rememberScroll = (e) => {
+  const rememberScroll = (e: UIEvent<HTMLDivElement>) => {
     place.current.scroll = Math.round(e.currentTarget.scrollTop);
     writePlace(place.current);
   };
@@ -959,8 +878,9 @@ export default function App() {
     if (!loaded) return;
     document.querySelector(".note-preview.selected")?.scrollIntoView({ block: "nearest" });
     const box = scrollRef.current;
+    const content = box?.firstElementChild;
     const target = place.current.scroll;
-    if (!box || !target) return;
+    if (!box || !content || !target) return;
     const events = ["wheel", "pointerdown", "keydown"];
     const stop = () => {
       observer.disconnect();
@@ -973,7 +893,7 @@ export default function App() {
     });
     const timeout = setTimeout(stop, 3000);
     events.forEach((name) => window.addEventListener(name, stop));
-    observer.observe(box.firstElementChild);
+    observer.observe(content);
     return stop;
   }, [loaded]);
 
@@ -998,7 +918,8 @@ export default function App() {
   return (
     <div
       className={`app ${focusMode ? "focus-mode" : ""} ${mobileEditor ? "show-editor" : ""}`}
-      style={{ "--editor-font-size": `${fontSize}px` }}
+      // React's style type has no CSS variables, so they are passed as CSSProperties.
+      style={{ "--editor-font-size": `${fontSize}px` } as CSSProperties}
     >
       {sidebarOpen && (
         <button
@@ -1032,11 +953,13 @@ export default function App() {
           <kbd>Ctrl N</kbd>
         </button>
         <nav className="main-nav" aria-label="Anteckningsvyer">
-          {[
-            [FileText, "all", liveNotes.length],
-            [Star, "favorites", liveNotes.filter((n) => n.favorite).length],
-            [Clock3, "recent", null],
-          ].map(([Icon, id, count]) => (
+          {(
+            [
+              [FileText, "all", liveNotes.length],
+              [Star, "favorites", liveNotes.filter((n) => n.favorite).length],
+              [Clock3, "recent", null],
+            ] satisfies [LucideIcon, BuiltInView, number | null][]
+          ).map(([Icon, id, count]) => (
             <button
               key={id}
               className={`nav-item ${view === id ? "active" : ""}`}
@@ -1059,10 +982,7 @@ export default function App() {
             <IconButton
               icon={Plus}
               label="Skapa mapp"
-              onClick={() => {
-                setFolderName("");
-                setDialog({ type: "folder" });
-              }}
+              onClick={() => setDialog({ type: "folder" })}
             />
           </div>
           <nav aria-label="Mappar">
@@ -1073,7 +993,7 @@ export default function App() {
                 <div
                   key={folder.id}
                   className="folder-row"
-                  style={{ "--depth": Math.min(depth, 6) }}
+                  style={{ "--depth": Math.min(depth, 6) } as CSSProperties}
                 >
                   {hasChildren && (
                     <button
@@ -1110,7 +1030,7 @@ export default function App() {
                     )}
                     <span>{folder.name}</span>
                     <span className="folder-count">
-                      {liveNotes.filter((n) => family.has(n.folder_id)).length}
+                      {liveNotes.filter((n) => inFolders(family, n.folder_id)).length}
                     </span>
                   </button>
                 </div>
@@ -1215,11 +1135,13 @@ export default function App() {
               openBelow(e, {
                 align: "end",
                 label: "Sortera",
-                items: [
-                  ["updated", "Senast ändrad"],
-                  ["created", "Senast skapad"],
-                  ["title", "Titel A–Ö"],
-                ].map(([value, label]) => ({
+                items: (
+                  [
+                    ["updated", "Senast ändrad"],
+                    ["created", "Senast skapad"],
+                    ["title", "Titel A–Ö"],
+                  ] satisfies [SortOrder, string][]
+                ).map(([value, label]) => ({
                   label,
                   checked: sort === value,
                   onSelect: () => setSort(value),
@@ -1379,7 +1301,9 @@ export default function App() {
                   onClick={(e) =>
                     openBelow(e, {
                       align: "end",
-                      items: noteItems(selected).filter((i) => i.label !== "Öppna"),
+                      items: noteItems(selected).filter(
+                        (i) => !("label" in i) || i.label !== "Öppna",
+                      ),
                       label: "Anteckningsalternativ",
                     })
                   }
@@ -1433,7 +1357,8 @@ export default function App() {
                   onKeyDown={(e) => {
                     if (
                       e.key === "Enter" ||
-                      (e.key === "ArrowDown" && e.target.selectionStart === e.target.value.length)
+                      (e.key === "ArrowDown" &&
+                        e.currentTarget.selectionStart === e.currentTarget.value.length)
                     ) {
                       e.preventDefault();
                       editorHandle.current?.focus();
@@ -1505,23 +1430,7 @@ export default function App() {
           </div>
         )}
       </main>
-      {toast && (
-        <div
-          key={toast.id}
-          className={`toast ${toast.kind}`}
-          role={toast.kind === "error" ? "alert" : "status"}
-        >
-          {toast.kind === "error" ? (
-            <CircleAlert size={16} />
-          ) : toast.kind === "info" ? (
-            <Info size={16} />
-          ) : (
-            <Check size={16} />
-          )}
-          <span>{toast.message}</span>
-          <IconButton icon={X} label="Stäng meddelande" onClick={() => setToast(null)} />
-        </div>
-      )}
+      {toast && <Toast key={toast.id} toast={toast} onClose={() => setToast(null)} />}
       <input
         ref={fileRef}
         type="file"
@@ -1529,257 +1438,54 @@ export default function App() {
         className="hidden"
         onChange={importFile}
       />
-      <input
-        ref={legacyRef}
-        type="file"
-        multiple
-        accept=".db"
-        className="hidden"
-        onChange={importLegacyFiles}
-      />
 
       {dialog?.type === "folder" && (
-        <Modal
-          title={dialog.folder ? "Hantera mapp" : dialog.parent ? "Ny undermapp" : "Ny mapp"}
+        <FolderDialog
+          folder={dialog.folder}
+          parent={dialog.parent}
+          busy={busy}
+          onSave={saveFolder}
+          onDelete={(folder) => setDialog({ type: "deleteFolder", folder })}
           onClose={() => !busy && setDialog(null)}
-        >
-          <form onSubmit={saveFolder}>
-            <label className="field-label" htmlFor="folder-name">
-              Mappnamn
-            </label>
-            <input
-              id="folder-name"
-              className="text-input"
-              autoFocus
-              maxLength={80}
-              required
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-              placeholder="Till exempel Resor"
-            />
-            <div className="modal-actions">
-              {dialog.folder && (
-                <button
-                  type="button"
-                  className="text-button danger-text"
-                  onClick={() => setDialog({ type: "deleteFolder", folder: dialog.folder })}
-                >
-                  Ta bort mapp
-                </button>
-              )}
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={busy}
-                onClick={() => setDialog(null)}
-              >
-                Avbryt
-              </button>
-              <button className="primary-button" disabled={busy || !folderName.trim()}>
-                {busy ? "Sparar…" : dialog.folder ? "Spara namn" : "Skapa mapp"}
-              </button>
-            </div>
-          </form>
-        </Modal>
+        />
       )}
-      {["deleteFolder", "deleteNote", "import"].includes(dialog?.type) && (
-        <Modal
-          title={
-            dialog.type === "deleteFolder"
-              ? "Ta bort mappen?"
-              : dialog.type === "deleteNote"
-                ? "Radera anteckningen permanent?"
-                : dialog.legacy
-                  ? "Importera från gamla Noot?"
-                  : "Importera säkerhetskopia?"
-          }
+      {(dialog?.type === "deleteFolder" ||
+        dialog?.type === "deleteNote" ||
+        dialog?.type === "import") && (
+        <ConfirmDialog
+          action={dialog}
+          folders={folders}
+          busy={busy}
+          onConfirm={confirmAction}
           onClose={() => !busy && setDialog(null)}
-        >
-          <p className="modal-description">
-            {dialog.type === "deleteFolder"
-              ? `Mappen ”${dialog.folder.name}” tas bort. Undermappar och anteckningar behålls och flyttas ${folderPath(folders, dialog.folder.id).length > 1 ? `till ”${folderPath(folders, dialog.folder.id).at(-2).name}”` : "upp till översta nivån"}.`
-              : dialog.type === "deleteNote"
-                ? `”${dialog.note.title || "Namnlös anteckning"}” raderas permanent. Det går inte att ångra.`
-                : dialog.legacy
-                  ? `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls, och det som redan har importerats hoppas över. Gamla Noot ändras inte.`
-                  : `${dialog.imported.notes.length} anteckningar och ${dialog.imported.folders.length} mappar läggs till från ${dialog.fileName}. Dina befintliga anteckningar behålls. Importen skapar nya kopior.`}
-          </p>
-          <div className="modal-actions">
-            <button className="secondary-button" disabled={busy} onClick={() => setDialog(null)}>
-              Avbryt
-            </button>
-            <button
-              className={dialog.type === "import" ? "primary-button" : "danger-button"}
-              disabled={busy}
-              onClick={confirmAction}
-            >
-              {busy ? "Arbetar…" : dialog.type === "import" ? "Importera" : "Ta bort"}
-            </button>
-          </div>
-        </Modal>
+        />
       )}
       {dialog?.type === "settings" && (
-        <Modal title="Inställningar" wide onClose={() => setDialog(null)}>
-          <div className="setting-row">
-            <div>
-              <strong>Utseende</strong>
-              <span>Välj ljus eller mörk arbetsyta.</span>
-            </div>
-            <div className="theme-switch">
-              <button
-                aria-pressed={theme === "light"}
-                className={theme === "light" ? "active" : ""}
-                onClick={() => setTheme("light")}
-              >
-                <Sun size={16} />
-                Ljust
-              </button>
-              <button
-                aria-pressed={theme === "dark"}
-                className={theme === "dark" ? "active" : ""}
-                onClick={() => setTheme("dark")}
-              >
-                <Moon size={16} />
-                Mörkt
-              </button>
-            </div>
-          </div>
-          <div className="setting-row">
-            <div>
-              <label htmlFor="font-size">
-                <strong>Textstorlek</strong>
-              </label>
-              <span>För texten i dina anteckningar.</span>
-            </div>
-            <div className="font-range">
-              <input
-                id="font-size"
-                type="range"
-                min="14"
-                max="20"
-                style={{ "--fill": `${((fontSize - 14) / 6) * 100}%` }}
-                value={fontSize}
-                onChange={(e) => setFontSize(Number(e.target.value))}
-              />
-              <span>{fontSize} px</span>
-            </div>
-          </div>
-          <div className="settings-section">
-            <h3>Säkerhetskopiering</h3>
-            <p>
-              {native
-                ? "Anteckningarna sparas lokalt i en SQLite-databas. Exportera en säkerhetskopia för att spara en extra kopia eller flytta till en annan dator."
-                : "Det här är webbförhandsvisningen. Anteckningarna sparas i webbläsaren, separat från skrivbordsappen. Exportera dem innan du rensar webbläsardata."}
-            </p>
-            <div className="backup-actions">
-              <button className="secondary-button" disabled={busy} onClick={exportBackup}>
-                <ArrowDownToLine size={16} />
-                Exportera säkerhetskopia
-              </button>
-              <button
-                className="secondary-button"
-                disabled={busy}
-                onClick={() => fileRef.current?.click()}
-              >
-                <ArrowUpFromLine size={16} />
-                Importera
-              </button>
-              <button className="secondary-button" disabled={busy} onClick={importLegacy}>
-                <ArrowUpFromLine size={16} />
-                Importera från gamla Noot
-              </button>
-            </div>
-          </div>
-          <div className="settings-about">
-            <img src="/noot.svg" width="28" height="28" alt="" />
-            <span>
-              Noot Next <span className="muted">{version}</span>
-            </span>
-          </div>
-        </Modal>
+        <SettingsDialog
+          theme={theme}
+          onTheme={setTheme}
+          fontSize={fontSize}
+          onFontSize={setFontSize}
+          busy={busy}
+          onExport={exportBackup}
+          onImport={() => fileRef.current?.click()}
+          onClose={() => setDialog(null)}
+        />
       )}
       {menu && <PopupMenu {...menu} onClose={closeMenu} />}
       <Tooltip />
       {dialog?.type === "link" && (
-        <Modal
-          title={dialog.current ? "Redigera länk" : "Lägg till länk"}
+        <LinkDialog
+          current={dialog.current}
+          onApply={(input) => {
+            const apply = dialog.apply;
+            setDialog(null);
+            requestAnimationFrame(() => apply(input));
+          }}
           onClose={() => setDialog(null)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const apply = dialog.apply;
-              setDialog(null);
-              requestAnimationFrame(() => apply(linkUrl));
-            }}
-          >
-            <label className="field-label" htmlFor="link-url">
-              Adress
-            </label>
-            <input
-              id="link-url"
-              className="text-input"
-              type="url"
-              autoFocus
-              maxLength={2000}
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="https://exempel.se"
-            />
-            <div className="modal-actions">
-              {dialog.current && (
-                <button
-                  type="button"
-                  className="text-button danger-text"
-                  onClick={() => {
-                    const apply = dialog.apply;
-                    setDialog(null);
-                    requestAnimationFrame(() => apply(""));
-                  }}
-                >
-                  Ta bort länk
-                </button>
-              )}
-              <button type="button" className="secondary-button" onClick={() => setDialog(null)}>
-                Avbryt
-              </button>
-              <button className="primary-button" disabled={!linkUrl.trim()}>
-                Spara
-              </button>
-            </div>
-          </form>
-        </Modal>
+        />
       )}
-      {dialog?.type === "shortcuts" && (
-        <Modal title="Lite mindre klickande" wide onClose={() => setDialog(null)}>
-          <div className="shortcuts">
-            {shortcutGroups.map(([title, rows]) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                {rows.map(([label, ...combos]) => (
-                  <div key={label}>
-                    <span>{label}</span>
-                    <span className="shortcut-keys">
-                      {combos.map((combo) => (
-                        <span key={combo}>
-                          {combo.split(" ").map((key) => (
-                            <kbd key={key}>{key}</kbd>
-                          ))}
-                        </span>
-                      ))}
-                    </span>
-                  </div>
-                ))}
-              </section>
-            ))}
-          </div>
-          <p className="modal-description">
-            På Mac använder du ⌘ i stället för Ctrl. Du kan också skriva - , 1. , [] eller # i
-            början av en rad för lista, numrerad lista, checklista eller rubrik. Högerklicka för
-            fler val.
-          </p>
-        </Modal>
-      )}
+      {dialog?.type === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }
