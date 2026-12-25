@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { sqliteStorage } from "@fizz/hooks";
 
-export type Area = "overview" | "clean" | "developer" | "quarantine" | "settings";
+export type Area = "overview" | "clean" | "developer" | "games" | "quarantine" | "settings";
 
 interface Workspace {
   area: Area;

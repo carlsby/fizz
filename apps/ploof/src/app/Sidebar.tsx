@@ -1,4 +1,12 @@
-import { Archive, BrushCleaning, Code, Gauge, Settings, type LucideIcon } from "lucide-react";
+import {
+  Archive,
+  BrushCleaning,
+  Code,
+  Gamepad2,
+  Gauge,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@fizz/ui";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace, type Area } from "@/stores/workspace";
@@ -8,14 +16,16 @@ export const AREAS: { id: Area; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: Gauge },
   { id: "clean", label: "Clean", icon: BrushCleaning },
   { id: "developer", label: "Developer", icon: Code },
+  { id: "games", label: "Games", icon: Gamepad2 },
   { id: "quarantine", label: "Quarantine", icon: Archive },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export function Sidebar() {
   const { area, go } = useWorkspace();
-  const showDeveloper = useSettings((s) => s.showDeveloper);
-  const areas = AREAS.filter((a) => a.id !== "developer" || showDeveloper);
+  const developer = useSettings((s) => s.showDeveloper);
+  const games = useSettings((s) => s.showGames);
+  const areas = AREAS.filter((a) => isShown(a.id, { developer, games }));
   return (
     <nav className="flex w-[200px] shrink-0 flex-col gap-0.5 border-r border-line bg-sidebar p-2">
       {areas.map(({ id, label, icon: Icon }) => (
@@ -33,4 +43,11 @@ export function Sidebar() {
       ))}
     </nav>
   );
+}
+
+/** Whether an area is shown: Developer and Games only when turned on in settings. */
+export function isShown(area: Area, shown: { developer: boolean; games: boolean }): boolean {
+  if (area === "developer") return shown.developer;
+  if (area === "games") return shown.games;
+  return true;
 }

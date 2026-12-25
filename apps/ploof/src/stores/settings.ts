@@ -19,6 +19,10 @@ export interface Settings {
   keep: KeepFor;
   /** Whether the Developer view is shown. Off by default: most people need only Clean. */
   showDeveloper: boolean;
+  /** Whether the Games view is shown. Off by default, like Developer. */
+  showGames: boolean;
+  /** Parts of the Games view the user has hidden: "installed-games" or a cleaner id. */
+  hiddenGameParts: string[];
   /** Folders to look for projects in. Empty means the user profile. */
   projectRoots: string[];
   /** Per cleaner: whether it skips quarantine. Missing means the cleaner's default. */
@@ -38,6 +42,8 @@ export const useSettings = create<Settings>()(
       uiScale: 1,
       keep: DEFAULT_KEEP,
       showDeveloper: false,
+      showGames: false,
+      hiddenGameParts: [],
       projectRoots: [],
       skipQuarantine: {},
       set: (key, value) => set({ [key]: value }),

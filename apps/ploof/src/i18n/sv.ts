@@ -153,6 +153,39 @@ export const sv: Record<string, string> = {
   Default: "Standard",
   "Add folder": "Lägg till mapp",
 
+  // Games
+  Games: "Spel",
+  "Installed games with when you last played them, and mod packs and recordings you may no longer need.":
+    "Installerade spel och när du senast spelade dem, och modpaket och inspelningar som du kanske inte behöver längre.",
+  "Installed games": "Installerade spel",
+  "Read from Steam, Epic, Battle.net and CurseForge, the game played longest ago first. Games are uninstalled in their own launcher.":
+    "Hämtade från Steam, Epic, Battle.net och CurseForge, med det spel som spelades för längst sedan först. Spel avinstalleras i sin egen launcher.",
+  Refresh: "Uppdatera",
+  "No games found.": "Inga spel hittades.",
+  Unknown: "Okänt",
+  "Never played": "Aldrig spelat",
+  "Open folder": "Öppna mapp",
+  Uninstall: "Avinstallera",
+  "Steam asks before it uninstalls the game.": "Steam frågar innan spelet avinstalleras.",
+  "Opens your Epic library, where you can uninstall the game.":
+    "Öppnar ditt Epic-bibliotek, där du kan avinstallera spelet.",
+  "Opens Installed apps in Windows, where you can uninstall the game.":
+    "Öppnar Installerade appar i Windows, där du kan avinstallera spelet.",
+  "Remove mod packs further down.": "Ta bort modpaket längre ner.",
+  "Mod packs": "Modpaket",
+  "CurseForge's Minecraft instances, each with its mods and worlds, played longest ago first. Packs played in the last 30 days start unticked.":
+    "CurseForges Minecraft-instanser med sina moddar och världar, med det som spelades för längst sedan först. Paket som har spelats de senaste 30 dagarna är urbockade från början.",
+  "The pack and its worlds are gone from CurseForge. Install the pack again to play it.":
+    "Paketet och dess världar försvinner från CurseForge. Installera paketet igen för att spela det.",
+  "Clips and recordings": "Klipp och inspelningar",
+  "Clips and screenshots from the Xbox Game Bar and recordings from Steam, oldest first. Those from the last 30 days start unticked.":
+    "Klipp och skärmbilder från Xbox Game Bar och inspelningar från Steam, äldst först. De från de senaste 30 dagarna är urbockade från början.",
+  "The clips and recordings are gone. Keep any you want before cleaning.":
+    "Klippen och inspelningarna försvinner. Spara dem du vill ha innan du rensar.",
+  "Show Games": "Visa Spel",
+  "Installed games, mod packs and recorded clips.":
+    "Installerade spel, modpaket och inspelade klipp.",
+
   // Settings
   Appearance: "Utseende",
   Theme: "Tema",
