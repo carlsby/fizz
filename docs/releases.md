@@ -2,8 +2,6 @@
 
 [← Fizz](../README.md)
 
-> The release workflow is planned. Until it exists, installers are built locally with `npm run build -w apps/<name>`.
-
 Each app is released on its own, with a tag per app:
 
 ```
@@ -17,9 +15,11 @@ A tag starts a GitHub Actions workflow that:
 1. builds the app's NSIS installer,
 2. signs the update with Fizz's update key (Tauri updater),
 3. creates a GitHub release with the installer, `SHA256SUMS.txt`, `latest.json` for the updater and a build attestation,
-4. rebuilds `Fizz-setup.exe` with the latest installer of every app and adds it to the release, so the latest release always has it.
+4. rebuilds `Fizz-setup.exe` (`installer/fizz-setup.nsi`) with the latest installer of every app.
 
-Each app's updater reads `latest.json` from its own latest release, so an app only sees its own updates.
+`Fizz-setup.exe` lives in a rolling release with the tag `fizz`, which is always marked as the latest release. It also holds each app's update file, `noot.json`, `bloop.json` and `ploof.json`, which the apps' updaters read. The workflow can also be run by hand to rebuild it.
+
+The tag's version must match the version in the app's `tauri.conf.json`, `Cargo.toml` and `package.json`.
 
 Versions follow [semantic versioning](https://semver.org).
 

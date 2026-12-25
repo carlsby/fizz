@@ -669,11 +669,19 @@ export default function Settings({ tabId }: ToolProps) {
             <Row
               title={t("Privacy")}
               hint={t(
-                "Bloop has no accounts, no cloud sync and no telemetry. Network requests are made only when you run a tool that needs one (DNS, WHOIS, public IP, network scan). Editor contents never leave your computer.",
+                "Bloop has no accounts, no cloud sync and no telemetry. Network requests are made only when you run a tool that needs one (DNS, WHOIS, public IP, network scan) and, unless you turn it off, to check GitHub for a new version. Editor contents never leave your computer.",
               )}
               stacked
             >
               <span />
+            </Row>
+            <Row
+              title={t("Check for updates")}
+              hint={t(
+                "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.",
+              )}
+            >
+              <Switch checked={s.checkUpdates} onChange={(v) => s.set("checkUpdates", v)} />
             </Row>
             <Row title={t("System")}>
               <span className="mono text-[12px] text-muted">

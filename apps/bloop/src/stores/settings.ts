@@ -88,6 +88,8 @@ export interface Settings {
   historyEnabled: boolean;
   historyLimit: number;
   reduceMotion: boolean;
+  /** Look for a new version on GitHub at start-up and every six hours. */
+  checkUpdates: boolean;
   /** Nicknames for devices found by Network Devices, keyed by MAC (or IP when there is no MAC). */
   deviceNames: Record<string, string>;
 }
@@ -119,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyEnabled: true,
   historyLimit: 300,
   reduceMotion: false,
+  checkUpdates: true,
   deviceNames: {},
 };
 

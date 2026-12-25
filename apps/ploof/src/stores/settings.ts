@@ -21,6 +21,8 @@ export interface Settings {
   showDeveloper: boolean;
   /** Whether the Games view is shown. Off by default, like Developer. */
   showGames: boolean;
+  /** Look for a new version on GitHub at start-up and every six hours. */
+  checkUpdates: boolean;
   /** Parts of the Games view the user has hidden: "installed-games" or a cleaner id. */
   hiddenGameParts: string[];
   /** Folders to look for projects in. Empty means the user profile. */
@@ -43,6 +45,7 @@ export const useSettings = create<Settings>()(
       keep: DEFAULT_KEEP,
       showDeveloper: false,
       showGames: false,
+      checkUpdates: true,
       hiddenGameParts: [],
       projectRoots: [],
       skipQuarantine: {},

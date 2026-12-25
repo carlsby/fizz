@@ -498,6 +498,10 @@ kbd {
 .list-footer .icon-button {
   margin-left: auto;
 }
+.list-footer .update-button {
+  color: var(--accent);
+  font-size: 11px;
+}
 .list-empty {
   padding: 60px 20px;
   text-align: center;

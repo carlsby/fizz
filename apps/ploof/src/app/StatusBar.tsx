@@ -1,6 +1,7 @@
 import { Archive, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "@fizz/ui";
+import { toast, UpdateButton } from "@fizz/ui";
+import { useUpdate } from "@fizz/hooks/update";
 import { errorMessage, quarantineApi, systemApi } from "@/lib/ipc";
 import { formatBytes } from "@/lib/format";
 import { useQuarantine } from "@/stores/quarantine";
@@ -17,6 +18,7 @@ export function StatusBar() {
   useSettings((s) => s.theme);
   const [version, setVersion] = useState("");
   const [emptying, setEmptying] = useState(false);
+  const update = useUpdate(useSettings((s) => s.checkUpdates));
 
   useEffect(() => {
     systemApi
@@ -58,6 +60,7 @@ export function StatusBar() {
         </button>
       )}
       <div className="ml-auto flex h-full items-center">
+        <UpdateButton {...update} />
         <button
           className="flex h-full items-center px-2 hover:bg-hover hover:text-text"
           title={t("Toggle theme")}

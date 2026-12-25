@@ -4,7 +4,7 @@
 
 Fizz is a small suite of open source Windows apps. Run `Fizz-setup.exe`, tick the apps you want, and each app tells you when an update is out. Every app also works on its own, everything runs on your own computer, and there are no accounts and no telemetry.
 
-> **Status:** Noot and Bloop live here and work today. Ploof, `Fizz-setup.exe` and updates are being built.
+> **Status:** Noot, Bloop and Ploof live here and work today. Ploof is the newest: cleaning, quarantine, Developer and Games work, and Programs, Files and System are still to come.
 
 ## <img src="apps/noot/public/noot.svg" width="28" alt="" /> Noot
 
@@ -32,7 +32,7 @@ DNS and WHOIS lookups, the devices on your network, a terminal and a handful of 
 
 Frees up disk space: temp files, caches, developer leftovers, unused programs and games. Nothing is deleted straight away: files go to a quarantine you can empty whenever you like.
 
-Ploof is being built.
+Cleaning, quarantine, Developer and Games work today. Programs, Files and System are still to come.
 
 **[Read more about Ploof →](apps/ploof/README.md)**
 

@@ -1,6 +1,6 @@
 [package]
 name = "noot"
-version = "2.1.1"
+version = "2.2.0"
 description = "A quiet home for your notes"
 authors = ["Carlsby"]
 edition = "2021"
@@ -20,5 +20,7 @@ serde_json.workspace = true
 rusqlite.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
+tauri-plugin-process.workspace = true
+tauri-plugin-updater.workspace = true
 fizz-shell = { path = "../../../crates/fizz-shell" }
 
