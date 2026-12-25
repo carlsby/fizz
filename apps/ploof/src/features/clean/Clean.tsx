@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import { CleanerCard } from "./CleanerCard";
+import { GameList } from "@/features/games/GameList";
 import { cleanerText, type CleanerArea } from "@/cleaners/registry";
 import { useCleaners } from "@/stores/cleaners";
 import { useScans } from "@/stores/scans";
@@ -13,6 +14,11 @@ const INTROS: Record<CleanerArea, { title: string; intro: string }> = {
     intro:
       "Scan a category to see what it would move before anything happens. Nothing is touched until you clean.",
   },
+  games: {
+    title: "Games",
+    intro:
+      "Installed games with when you last played them, and mod packs and recordings you may no longer need.",
+  },
   developer: {
     title: "Developer",
     intro:
@@ -23,7 +29,10 @@ const INTROS: Record<CleanerArea, { title: string; intro: string }> = {
 /** The cleaners of one view, each with its own scan, preview and clean. */
 export function Clean({ area }: { area: CleanerArea }) {
   const all = useCleaners((s) => s.list);
-  const cleaners = all.filter((c) => cleanerText(c.id).area === area);
+  const hidden = useSettings((s) => s.hiddenGameParts);
+  const cleaners = all.filter(
+    (c) => cleanerText(c.id).area === area && !(area === "games" && hidden.includes(c.id)),
+  );
   const scan = useScans((s) => s.scan);
   const { title, intro } = INTROS[area];
   return (
@@ -38,6 +47,7 @@ export function Clean({ area }: { area: CleanerArea }) {
         </button>
       </div>
       {area === "developer" && <ProjectFolders />}
+      {area === "games" && !hidden.includes("installed-games") && <GameList />}
       {cleaners.map((c) => (
         <CleanerCard key={c.id} cleaner={c} />
       ))}

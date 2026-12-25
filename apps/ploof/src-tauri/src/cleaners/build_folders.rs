@@ -235,7 +235,7 @@ pub fn last_changed(project: &Path) -> Option<i64> {
     newest
 }
 
-fn modified_ms(path: &Path) -> Option<i64> {
+pub fn modified_ms(path: &Path) -> Option<i64> {
     let modified = fs::symlink_metadata(path).ok()?.modified().ok()?;
     Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as i64)
 }

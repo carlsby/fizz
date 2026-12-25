@@ -6,6 +6,7 @@ mod commands;
 pub mod db;
 mod drives;
 mod error;
+mod games;
 pub mod protect;
 pub mod quarantine;
 
@@ -36,6 +37,7 @@ pub fn run() {
                 registry: cleaners::registry(),
                 context: cleaners::ScanContext::for_this_computer(),
                 scans: Mutex::default(),
+                games: Mutex::default(),
             };
             app.manage(Arc::new(state));
             Ok(())
@@ -58,6 +60,9 @@ pub fn run() {
             commands::quarantine_expire,
             commands::drives_list,
             commands::default_project_roots,
+            commands::games_list,
+            commands::game_uninstall,
+            commands::game_open_folder,
             commands::app_info,
             commands::open_data_dir,
             commands::open_link,

@@ -113,6 +113,25 @@ export const systemApi = {
   openLink: (url: string) => invoke<void>("open_link", { url }),
 };
 
+export type Launcher = "steam" | "epic" | "battleNet" | "curseForge";
+
+export interface Game {
+  launcher: Launcher;
+  id: string;
+  name: string;
+  path: string;
+  bytes: number;
+  /** When it was last played (ms since 1970); 0 means never, null that the launcher does not say. */
+  lastPlayed: number | null;
+}
+
+export const gamesApi = {
+  list: () => invoke<Game[]>("games_list"),
+  uninstall: (launcher: Launcher, id: string) => invoke<void>("game_uninstall", { launcher, id }),
+  openFolder: (launcher: Launcher, id: string) =>
+    invoke<void>("game_open_folder", { launcher, id }),
+};
+
 /** The message of an error from a command, or of any other error. */
 export function errorMessage(e: unknown): string {
   if (typeof e === "string") return e;

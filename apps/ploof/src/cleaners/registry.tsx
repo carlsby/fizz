@@ -5,15 +5,17 @@
  */
 import {
   Bug,
+  Clapperboard,
   FolderClock,
   FolderCode,
   Globe,
   Images,
   Package,
+  Puzzle,
   type LucideIcon,
 } from "lucide-react";
 
-export type CleanerArea = "clean" | "developer";
+export type CleanerArea = "clean" | "developer" | "games";
 
 export interface CleanerText {
   id: string;
@@ -80,6 +82,25 @@ export const CLEANERS: CleanerText[] = [
       "Packages npm, Cargo, Gradle, NuGet and pip keep so they need not download them again.",
     whenRemoved: "The next install or build downloads the packages it needs again.",
     icon: Package,
+  },
+  {
+    id: "mod-packs",
+    area: "games",
+    name: "Mod packs",
+    description:
+      "CurseForge's Minecraft instances, each with its mods and worlds, played longest ago first. Packs played in the last 30 days start unticked.",
+    whenRemoved:
+      "The pack and its worlds are gone from CurseForge. Install the pack again to play it.",
+    icon: Puzzle,
+  },
+  {
+    id: "game-captures",
+    area: "games",
+    name: "Clips and recordings",
+    description:
+      "Clips and screenshots from the Xbox Game Bar and recordings from Steam, oldest first. Those from the last 30 days start unticked.",
+    whenRemoved: "The clips and recordings are gone. Keep any you want before cleaning.",
+    icon: Clapperboard,
   },
 ];
 

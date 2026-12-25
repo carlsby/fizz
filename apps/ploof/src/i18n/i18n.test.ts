@@ -4,6 +4,7 @@ import { sv } from "./sv";
 import { CLEANERS } from "@/cleaners/registry";
 import { AREAS } from "@/app/Sidebar";
 import { SAFETY_LABELS } from "@/components/SafetyBadge";
+import { UNINSTALL_HINTS } from "@/features/games/GameList";
 import { SKIP_REASONS } from "@/components/skipReasons";
 
 // Every source file as text (tests excluded), the shared components, and the Rust error messages
@@ -46,6 +47,7 @@ describe("Swedish translations", () => {
       ...CLEANERS.flatMap((c) => [c.name, c.description, c.whenRemoved]),
       ...AREAS.map((a) => a.label),
       ...Object.values(SAFETY_LABELS),
+      ...Object.values(UNINSTALL_HINTS).filter((h): h is string => h !== null),
       ...Object.values(SKIP_REASONS),
       "Moving",
       "In quarantine",

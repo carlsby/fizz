@@ -20,6 +20,13 @@ function keepChoice(keep: KeepFor): KeepChoice {
   return keep.days >= 30 ? "30" : "7";
 }
 
+/** The parts of the Games view that can be hidden one by one. */
+export const GAME_PARTS = [
+  { id: "installed-games", label: "Installed games" },
+  { id: "mod-packs", label: "Mod packs" },
+  { id: "game-captures", label: "Clips and recordings" },
+];
+
 export function Settings() {
   const s = useSettings();
   const cleaners = useCleaners((c) => c.list);
@@ -147,6 +154,33 @@ export function Settings() {
           />
         </Row>
         {s.showDeveloper && <ProjectFolderSettings />}
+      </Section>
+
+      <Section title={t("Games")}>
+        <Row label={t("Show Games")} hint={t("Installed games, mod packs and recorded clips.")}>
+          <Switch
+            label={t("Show Games")}
+            checked={s.showGames}
+            onChange={(v) => s.set("showGames", v)}
+          />
+        </Row>
+        {s.showGames &&
+          GAME_PARTS.map((part) => (
+            <Row key={part.id} label={t(part.label)}>
+              <Switch
+                label={t(part.label)}
+                checked={!s.hiddenGameParts.includes(part.id)}
+                onChange={(show) =>
+                  s.set(
+                    "hiddenGameParts",
+                    show
+                      ? s.hiddenGameParts.filter((id) => id !== part.id)
+                      : [...s.hiddenGameParts, part.id],
+                  )
+                }
+              />
+            </Row>
+          ))}
       </Section>
 
       <Section title={t("History & data")}>
