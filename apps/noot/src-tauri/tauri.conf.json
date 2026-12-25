@@ -28,8 +28,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
     "windows": {
       "nsis": {
         "installerHooks": "windows/hooks.nsh",
@@ -39,8 +44,10 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "PUBKEY_PLACEHOLDER",
-      "endpoints": ["https://github.com/carlsby/fizz/releases/download/fizz/noot.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZCODk4Q0IzODk5OUEzMzkKUldRNW81bUpzNHlKKzE3S2ljdmg0bWFkblRvV2RqY1hyNmNmUDYvcml5eFQzcVpCaWJ1ejhTT1AK",
+      "endpoints": [
+        "https://github.com/carlsby/fizz/releases/download/fizz/noot.json"
+      ],
       "windows": {
         "installMode": "passive"
       }
