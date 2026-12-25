@@ -1,6 +1,7 @@
 //! Ploof's backend. Cleaners only find files; every file is checked by `protect` and moved or
 //! removed by `quarantine`, which logs it in the database.
 
+mod admin;
 pub mod cleaners;
 mod commands;
 pub mod db;
@@ -62,6 +63,8 @@ pub fn run() {
             commands::quarantine_expire,
             commands::drives_list,
             commands::default_project_roots,
+            commands::is_elevated,
+            commands::restart_as_admin,
             commands::games_list,
             commands::game_uninstall,
             commands::game_open_folder,

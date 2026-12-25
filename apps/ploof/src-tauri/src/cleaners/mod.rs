@@ -7,8 +7,11 @@ pub(crate) mod common;
 mod crash_dumps;
 mod game_files;
 mod package_caches;
+mod recycle_bin;
+mod shader_caches;
 mod temp;
 mod thumbnails;
+mod windows_files;
 
 use std::path::PathBuf;
 
@@ -67,6 +70,8 @@ pub struct ScanContext {
     /// Steam's folder and CurseForge's Minecraft instances, when they are installed.
     pub steam: Option<PathBuf>,
     pub curseforge_instances: Option<PathBuf>,
+    /// The current user's recycle bin folder on each fixed drive.
+    pub recycle_bins: Vec<PathBuf>,
     pub progress: Reporter,
 }
 
@@ -87,6 +92,14 @@ impl ScanContext {
             steam: crate::games::registry::steam_path(),
             curseforge_instances: var("USERPROFILE")
                 .map(|p| p.join(r"curseforge\minecraft\Instances")),
+            recycle_bins: {
+                let drives: Vec<PathBuf> = crate::drives::list()
+                    .into_iter()
+                    .map(|d| PathBuf::from(d.root))
+                    .collect();
+                let sid = var("USERPROFILE").and_then(|p| recycle_bin::current_sid(&p));
+                recycle_bin::bins_for(&drives, sid.as_deref())
+            },
             progress: Reporter::default(),
         }
     }
@@ -106,6 +119,9 @@ pub struct Finding {
     pub project: Option<PathBuf>,
     /// When it, or its project, was last changed, in milliseconds since 1970.
     pub last_used: Option<i64>,
+    /// Paths that go with it and are cleaned after it, only if it was cleaned. Not shown.
+    #[serde(skip)]
+    pub companions: Vec<PathBuf>,
 }
 
 pub trait Cleaner: Send + Sync {
@@ -150,6 +166,10 @@ pub fn registry() -> Registry {
         Box::new(browsers::Browsers),
         Box::new(thumbnails::Thumbnails),
         Box::new(crash_dumps::CrashDumps),
+        Box::new(shader_caches::ShaderCaches),
+        Box::new(recycle_bin::RecycleBin),
+        Box::new(windows_files::WindowsUpdate),
+        Box::new(windows_files::WindowsOld),
         Box::new(build_folders::BuildFolders),
         Box::new(package_caches::PackageCaches),
         Box::new(game_files::ModPacks),
@@ -283,6 +303,10 @@ mod tests {
                 "browsers",
                 "thumbnails",
                 "crash-dumps",
+                "shader-caches",
+                "recycle-bin",
+                "windows-update",
+                "windows-old",
                 "build-folders",
                 "package-caches",
                 "mod-packs",

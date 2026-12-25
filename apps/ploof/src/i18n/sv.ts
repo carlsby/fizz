@@ -45,6 +45,12 @@ export const sv: Record<string, string> = {
   "Cleaning…": "Rensar…",
   "Moved {size} to quarantine.": "Flyttade {size} till karantän.",
   "Freed {size}.": "Frigjorde {size}.",
+  "Emptying…": "Tömmer…",
+  "Emptying… {done} of {total} ({percent})": "Tömmer… {done} av {total} ({percent})",
+  "1 item stays in quarantine because it could not be removed, for example because it is in use.":
+    "1 sak ligger kvar i karantänen eftersom den inte gick att ta bort, till exempel för att den används.",
+  "{n} items stay in quarantine because they could not be removed, for example because they are in use.":
+    "{n} saker ligger kvar i karantänen eftersom de inte gick att ta bort, till exempel för att de används.",
   "{n} skipped": "{n} hoppades över",
   "Nothing found.": "Inget hittades.",
   "1 item found": "1 sak hittades",
@@ -123,6 +129,34 @@ export const sv: Record<string, string> = {
   "Something already exists where the item was.": "Något finns redan där det låg.",
   "Invalid link": "Ogiltig länk",
   "This kind of link is not supported.": "Den här sortens länk stöds inte.",
+
+  // Windows and the recycle bin
+  "Needs administrator": "Kräver administratör",
+  "Restart as administrator": "Starta om som administratör",
+  "Windows asks first. Ploof then starts again with administrator rights.":
+    "Windows frågar först. Sedan startar Ploof igen med administratörsrättigheter.",
+  "Ploof was not started as administrator.": "Ploof startades inte som administratör.",
+  "Shader caches": "Shadercacher",
+  "Compiled shaders that NVIDIA, AMD and Intel drivers, DirectX and Steam keep so games load faster.":
+    "Kompilerade shaders som drivrutiner från NVIDIA, AMD och Intel, DirectX och Steam sparar så att spel laddar snabbare.",
+  "Games may stutter or load slowly the first time, while the shaders are built again.":
+    "Spel kan hacka eller ladda långsamt första gången, medan shaders byggs igen.",
+  "Recycle bin": "Papperskorgen",
+  Deleted: "Borttagen",
+  "What you have deleted on each drive, the longest deleted first.":
+    "Det du har tagit bort på varje enhet, med det som togs bort för längst sedan först.",
+  "It is gone for good and cannot be restored from the recycle bin.":
+    "Det försvinner för gott och kan inte återställas från papperskorgen.",
+  "Windows Update downloads": "Nedladdningar från Windows Update",
+  "Updates Windows has downloaded. Installed ones are not needed again.":
+    "Uppdateringar som Windows har laddat ner. De som redan är installerade behövs inte igen.",
+  "Nothing you notice. An update that is not yet installed is downloaded again.":
+    "Inget du märker. En uppdatering som inte är installerad än laddas ner igen.",
+  "Previous Windows": "Tidigare Windows",
+  "Windows.old: the previous Windows, kept after an upgrade so you can go back. Windows removes it by itself after about ten days.":
+    "Windows.old: det tidigare Windows, som sparas efter en uppgradering så att du kan gå tillbaka. Windows tar bort den själv efter ungefär tio dagar.",
+  "You can no longer go back to the previous version of Windows.":
+    "Du kan inte längre gå tillbaka till den tidigare versionen av Windows.",
 
   // Developer
   Developer: "Utvecklare",

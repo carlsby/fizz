@@ -101,31 +101,64 @@ pub fn clean(
         }
     };
 
-    for Finding {
-        path,
-        scan_root,
-        bytes: found_bytes,
-        ..
-    } in request.items
-    {
+    let run = Run {
+        conn,
+        protector,
+        folder_for,
+        skip_quarantine: request.skip_quarantine,
+        clean_id,
+    };
+    for finding in request.items {
         report(handled);
-        handled += found_bytes;
-        let resolved = match protector.check(path, scan_root) {
+        handled += finding.bytes;
+        // A companion, such as the recycle bin's record of a deleted file, goes only with its item.
+        if run.one(&finding.path, &finding.scan_root, true, &mut outcome)? {
+            for companion in &finding.companions {
+                run.one(companion, &finding.scan_root, false, &mut outcome)?;
+            }
+        }
+    }
+    report(total);
+    Ok(outcome)
+}
+
+/// What one clean needs to clean each path.
+struct Run<'a> {
+    conn: &'a Connection,
+    protector: &'a Protector,
+    folder_for: &'a dyn Fn(&Path) -> PathBuf,
+    skip_quarantine: bool,
+    clean_id: i64,
+}
+
+impl Run<'_> {
+    /// Cleans one path and returns whether it is gone from where it was. `counts` says whether it
+    /// adds to the number of items done.
+    fn one(
+        &self,
+        path: &Path,
+        scan_root: &Path,
+        counts: bool,
+        outcome: &mut Outcome,
+    ) -> Result<bool> {
+        let (conn, clean_id) = (self.conn, self.clean_id);
+        let resolved = match self.protector.check(path, scan_root) {
             Ok(resolved) => resolved,
             Err(refusal) => {
                 let reason = refusal_reason(&refusal);
                 log(conn, clean_id, path, None, 0, "skipped", Some(reason))?;
-                outcome.skipped.push((path.clone(), reason.into()));
-                continue;
+                outcome.skipped.push((path.to_path_buf(), reason.into()));
+                return Ok(false);
             }
         };
         let bytes = size_of(&resolved);
-        if request.skip_quarantine {
-            match remove(&resolved) {
+        if self.skip_quarantine {
+            return match remove(&resolved) {
                 Ok(()) => {
                     log(conn, clean_id, &resolved, None, bytes, "deleted", None)?;
-                    outcome.done += 1;
+                    outcome.done += usize::from(counts);
                     outcome.bytes += bytes;
+                    Ok(true)
                 }
                 Err(e) => {
                     // A folder may be partly removed when some files in it are in use.
@@ -140,13 +173,13 @@ pub fn clean(
                     log(conn, clean_id, &resolved, None, freed, state, Some(reason))?;
                     outcome.bytes += freed;
                     outcome.skipped.push((resolved, reason.into()));
+                    Ok(false)
                 }
-            }
-            continue;
+            };
         }
 
         let id = log(conn, clean_id, &resolved, None, bytes, "moving", None)?;
-        let target = folder_for(&resolved)
+        let target = (self.folder_for)(&resolved)
             .join(clean_id.to_string())
             .join(id.to_string());
         let moved = target
@@ -156,18 +189,18 @@ pub fn clean(
         match moved {
             Ok(()) => {
                 set_state(conn, id, "quarantined", Some(&target), None)?;
-                outcome.done += 1;
+                outcome.done += usize::from(counts);
                 outcome.bytes += bytes;
+                Ok(true)
             }
             Err(e) => {
                 let reason = io_reason(&e);
                 set_state(conn, id, "skipped", None, Some(reason))?;
                 outcome.skipped.push((resolved, reason.into()));
+                Ok(false)
             }
         }
     }
-    report(total);
-    Ok(outcome)
 }
 
 /// Moves a quarantined item back to where it was.
@@ -187,30 +220,67 @@ pub fn restore(conn: &Connection, item_id: i64) -> Result<()> {
 /// Removes quarantined items for good and returns the bytes freed. An item that cannot be removed,
 /// for example because it is in use, stays in quarantine.
 pub fn empty(conn: &Connection, selection: &Selection) -> Result<u64> {
+    Ok(empty_with(conn, selection, None)?.freed)
+}
+
+/// What emptying the quarantine did.
+#[derive(Debug, Default, PartialEq)]
+pub struct Emptied {
+    pub freed: u64,
+    /// Items that stay in quarantine, by their original path, with a reason code.
+    pub left: Vec<(PathBuf, String)>,
+}
+
+/// Like [`empty`], and calls `progress` before each item and once at the end with how many of the
+/// bytes have been handled and how many there are in all.
+pub fn empty_with(
+    conn: &Connection,
+    selection: &Selection,
+    progress: Option<&dyn Fn(u64, u64)>,
+) -> Result<Emptied> {
     let ids: Vec<i64> = match selection {
         Selection::All => ids_where(conn, "1 = 1", params![])?,
         Selection::Clean(clean_id) => ids_where(conn, "clean_id = ?1", params![clean_id])?,
         Selection::Items(ids) => ids.clone(),
     };
-    let mut freed = 0;
+    let mut items = Vec::new();
     for id in ids {
-        let Ok((_, quarantined)) = quarantined_item(conn, id) else {
+        let Ok((original, quarantined)) = quarantined_item(conn, id) else {
             continue;
         };
         let bytes: u64 =
             conn.query_row("SELECT bytes FROM clean_items WHERE id = ?1", [id], |r| {
                 r.get(0)
             })?;
-        if remove(&quarantined).is_ok() || fs::symlink_metadata(&quarantined).is_err() {
-            set_state(conn, id, "emptied", None, None)?;
-            freed += bytes;
-            // Remove the clean's folder once it is empty.
-            if let Some(folder) = quarantined.parent() {
-                let _ = fs::remove_dir(folder);
+        items.push((id, original, quarantined, bytes));
+    }
+    let total: u64 = items.iter().map(|i| i.3).sum();
+    let report = |done| {
+        if let Some(progress) = progress {
+            progress(done, total);
+        }
+    };
+    let mut handled = 0;
+    let mut emptied = Emptied::default();
+    for (id, original, quarantined, bytes) in items {
+        report(handled);
+        handled += bytes;
+        match remove(&quarantined) {
+            Err(e) if fs::symlink_metadata(&quarantined).is_ok() => {
+                emptied.left.push((original, io_reason(&e).to_string()));
+            }
+            _ => {
+                set_state(conn, id, "emptied", None, None)?;
+                emptied.freed += bytes;
+                // Remove the clean's folder once it is empty.
+                if let Some(folder) = quarantined.parent() {
+                    let _ = fs::remove_dir(folder);
+                }
             }
         }
     }
-    Ok(freed)
+    report(total);
+    Ok(emptied)
 }
 
 /// Empties the items that `keep` says have expired, and returns the bytes freed.
@@ -621,6 +691,40 @@ mod tests {
         assert_eq!(size(&s.conn).unwrap(), 0);
         // The log keeps every item.
         assert_eq!(s.items("emptied").len(), 3);
+    }
+
+    #[test]
+    fn reports_progress_and_keeps_what_is_in_use() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let s = Setup::new();
+        s.clean(&["scan/a.tmp", "scan/cache/b.bin"], false);
+        let quarantined: Vec<PathBuf> = s
+            .items("quarantined")
+            .iter()
+            .map(|&id| quarantined_item(&s.conn, id).unwrap().1)
+            .collect();
+        // Opened without sharing, as a running program might, so it cannot be removed.
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&quarantined[0])
+            .unwrap();
+
+        let reports = std::cell::RefCell::new(Vec::new());
+        let emptied = empty_with(
+            &s.conn,
+            &Selection::All,
+            Some(&|done, total| reports.borrow_mut().push((done, total))),
+        )
+        .unwrap();
+        drop(lock);
+
+        assert_eq!(emptied.freed, 2);
+        assert_eq!(emptied.left.len(), 1);
+        assert!(emptied.left[0].0.ends_with(r"scan\a.tmp"));
+        assert_eq!(emptied.left[0].1, "in-use");
+        assert_eq!(s.items("quarantined").len(), 1);
+        assert_eq!(*reports.borrow(), [(0, 6), (4, 6), (6, 6)]);
     }
 
     #[test]
