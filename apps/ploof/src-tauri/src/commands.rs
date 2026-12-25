@@ -5,6 +5,7 @@
 
 use crate::cleaners::{Finding, Registry, Reporter, Safety, ScanContext};
 use crate::error::{AppError, AppResult};
+use crate::games::{self, Game, Launcher};
 use crate::protect::Protector;
 use crate::quarantine::{self, CleanRecord, Keep, Request, Selection};
 use fizz_core::{history, kv};
@@ -32,6 +33,9 @@ pub struct AppState {
     pub context: ScanContext,
     /// The last scan of each category, by cleaner id.
     pub scans: Mutex<HashMap<String, Vec<Finding>>>,
+    /// The games found the last time they were listed. The interface names a game by launcher
+    /// and id, and only these can be uninstalled or opened.
+    pub games: Mutex<Vec<Game>>,
 }
 
 type State<'a> = tauri::State<'a, Arc<AppState>>;
@@ -412,6 +416,61 @@ pub fn open_data_dir(app: tauri::AppHandle) -> AppResult<()> {
         .map_err(|e| AppError::Other(e.to_string()))?;
     std::process::Command::new("explorer.exe")
         .arg(dir)
+        .spawn()?;
+    Ok(())
+}
+
+// ----- games ----------------------------------------------------------------
+
+/// Every installed game. Only reads.
+#[tauri::command]
+pub async fn games_list(state: State<'_>) -> AppResult<Vec<Game>> {
+    blocking(&state, |state| {
+        let mut list = games::list(&games::Sources::for_this_computer());
+        *state.games.lock() = list.clone();
+        for game in &mut list {
+            game.path = PathBuf::from(display(&game.path));
+        }
+        Ok(list)
+    })
+    .await
+}
+
+fn listed_game(state: &AppState, launcher: Launcher, id: &str) -> AppResult<Game> {
+    state
+        .games
+        .lock()
+        .iter()
+        .find(|g| g.launcher == launcher && g.id == id)
+        .cloned()
+        .ok_or_else(|| AppError::Invalid(id.to_string()))
+}
+
+/// Starts uninstalling a game in its own launcher: Steam asks to uninstall it, the others open
+/// where it can be uninstalled. Ploof itself removes nothing here.
+#[tauri::command]
+pub fn game_uninstall(state: State<'_>, launcher: Launcher, id: String) -> AppResult<()> {
+    let game = listed_game(&state, launcher, &id)?;
+    let url = match game.launcher {
+        Launcher::Steam if game.id.chars().all(|c| c.is_ascii_digit()) => {
+            format!("steam://uninstall/{}", game.id)
+        }
+        Launcher::Epic => "com.epicgames.launcher://store/library".to_string(),
+        Launcher::BattleNet => "ms-settings:appsfeatures".to_string(),
+        _ => return Err(AppError::Invalid(id)),
+    };
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| AppError::Other(e.to_string()))
+}
+
+/// Opens a game's folder in Explorer.
+#[tauri::command]
+pub fn game_open_folder(state: State<'_>, launcher: Launcher, id: String) -> AppResult<()> {
+    let game = listed_game(&state, launcher, &id)?;
+    if !game.path.is_dir() {
+        return Err(AppError::Invalid(display(&game.path)));
+    }
+    std::process::Command::new("explorer.exe")
+        .arg(&game.path)
         .spawn()?;
     Ok(())
 }

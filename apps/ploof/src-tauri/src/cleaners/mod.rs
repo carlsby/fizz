@@ -3,8 +3,9 @@
 
 mod browsers;
 pub mod build_folders;
-mod common;
+pub(crate) mod common;
 mod crash_dumps;
+mod game_files;
 mod package_caches;
 mod temp;
 mod thumbnails;
@@ -63,6 +64,9 @@ pub struct ScanContext {
     pub gradle_home: Option<PathBuf>,
     /// The folders to look for projects in.
     pub project_roots: Vec<PathBuf>,
+    /// Steam's folder and CurseForge's Minecraft instances, when they are installed.
+    pub steam: Option<PathBuf>,
+    pub curseforge_instances: Option<PathBuf>,
     pub progress: Reporter,
 }
 
@@ -80,6 +84,9 @@ impl ScanContext {
             cargo_home: var("CARGO_HOME"),
             gradle_home: var("GRADLE_USER_HOME"),
             project_roots: var("USERPROFILE").into_iter().collect(),
+            steam: crate::games::registry::steam_path(),
+            curseforge_instances: var("USERPROFILE")
+                .map(|p| p.join(r"curseforge\minecraft\Instances")),
             progress: Reporter::default(),
         }
     }
@@ -145,6 +152,8 @@ pub fn registry() -> Registry {
         Box::new(crash_dumps::CrashDumps),
         Box::new(build_folders::BuildFolders),
         Box::new(package_caches::PackageCaches),
+        Box::new(game_files::ModPacks),
+        Box::new(game_files::GameCaptures),
     ])
 }
 
@@ -275,7 +284,9 @@ mod tests {
                 "thumbnails",
                 "crash-dumps",
                 "build-folders",
-                "package-caches"
+                "package-caches",
+                "mod-packs",
+                "game-captures",
             ]
         );
         assert_eq!(unique.len(), ids.len());
