@@ -16,6 +16,7 @@ use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -56,6 +57,7 @@ pub fn run() {
             commands::quarantine_empty,
             commands::quarantine_expire,
             commands::drives_list,
+            commands::default_project_roots,
             commands::app_info,
             commands::open_data_dir,
             commands::open_link,

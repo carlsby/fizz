@@ -58,7 +58,6 @@ export function StatusBar() {
         </button>
       )}
       <div className="ml-auto flex h-full items-center">
-        <span className="px-2 text-subtle">{t("Local only · no telemetry")}</span>
         <button
           className="flex h-full items-center px-2 hover:bg-hover hover:text-text"
           title={t("Toggle theme")}

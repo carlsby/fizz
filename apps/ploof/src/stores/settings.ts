@@ -17,6 +17,10 @@ export interface Settings {
   uiScale: number;
   /** How long quarantined items are kept. */
   keep: KeepFor;
+  /** Whether the Developer view is shown. Off by default: most people need only Clean. */
+  showDeveloper: boolean;
+  /** Folders to look for projects in. Empty means the user profile. */
+  projectRoots: string[];
   /** Per cleaner: whether it skips quarantine. Missing means the cleaner's default. */
   skipQuarantine: Record<string, boolean>;
   set: <K extends keyof Omit<Settings, "set">>(key: K, value: Settings[K]) => void;
@@ -33,6 +37,8 @@ export const useSettings = create<Settings>()(
       monoFont: JETBRAINS_MONO.css,
       uiScale: 1,
       keep: DEFAULT_KEEP,
+      showDeveloper: false,
+      projectRoots: [],
       skipQuarantine: {},
       set: (key, value) => set({ [key]: value }),
     }),

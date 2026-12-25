@@ -3,7 +3,7 @@
 //! The interface never sends a path to clean. A clean acts only on what the last scan of that
 //! category found, minus the paths the user unticked, and every path is checked by `protect` again.
 
-use crate::cleaners::{Finding, Registry, Safety, ScanContext};
+use crate::cleaners::{Finding, Registry, Reporter, Safety, ScanContext};
 use crate::error::{AppError, AppResult};
 use crate::protect::Protector;
 use crate::quarantine::{self, CleanRecord, Keep, Request, Selection};
@@ -14,9 +14,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::Manager;
+use std::time::{Duration, Instant};
+use tauri::{Emitter, Manager};
 
-/// How many of a scan's largest findings the preview shows.
+/// How many of a scan's largest findings the preview shows. Findings with a last-used time (build
+/// folders) are all sent, oldest first, so the interface can leave recent projects unticked.
 const PREVIEW_LIMIT: usize = 200;
 
 pub struct AppState {
@@ -129,29 +131,81 @@ pub struct ScanResult {
     id: String,
     bytes: u64,
     count: usize,
-    /// The largest findings, largest first.
-    largest: Vec<Finding>,
+    /// The largest findings, largest first; or every finding in the cleaner's order when they
+    /// have a last-used time.
+    items: Vec<Finding>,
 }
 
 #[tauri::command]
-pub async fn cleaner_scan(state: State<'_>, id: String) -> AppResult<ScanResult> {
+pub async fn cleaner_scan(
+    app: tauri::AppHandle,
+    state: State<'_>,
+    id: String,
+    project_roots: Option<Vec<String>>,
+) -> AppResult<ScanResult> {
     blocking(&state, move |state| {
         let cleaner = state
             .registry
             .get(&id)
             .ok_or_else(|| AppError::Invalid(id.clone()))?;
-        let mut found = cleaner.scan(&state.context)?;
-        found.sort_by_key(|f| std::cmp::Reverse(f.bytes));
+        // Scanning only reads, so the folders to look in may come from the interface. A clean
+        // still acts only on what the scan found, checked by `protect`.
+        let mut context = state.context.clone();
+        if let Some(roots) = project_roots.filter(|r| !r.is_empty()) {
+            context.project_roots = roots
+                .into_iter()
+                .map(PathBuf::from)
+                .filter(|p| p.is_dir())
+                .collect();
+        }
+        context.progress = progress_events(app, id.clone());
+        let mut found = cleaner.scan(&context)?;
+        let dated = !found.is_empty() && found.iter().all(|f| f.last_used.is_some());
+        let items = if dated {
+            found.clone()
+        } else {
+            found.sort_by_key(|f| std::cmp::Reverse(f.bytes));
+            found.iter().take(PREVIEW_LIMIT).cloned().collect()
+        };
         let result = ScanResult {
             id: id.clone(),
             bytes: found.iter().map(|f| f.bytes).sum(),
             count: found.len(),
-            largest: found.iter().take(PREVIEW_LIMIT).cloned().collect(),
+            items,
         };
         state.scans.lock().insert(id, found);
         Ok(result)
     })
     .await
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ScanProgress {
+    id: String,
+    done: usize,
+    total: Option<usize>,
+}
+
+/// Sends a scan's or a clean's progress to the interface as `cleaner-progress` events, at most ten
+/// a second besides the first and the last of each phase.
+fn progress_events(app: tauri::AppHandle, id: String) -> Reporter {
+    let last = Mutex::new(None::<(Instant, Option<usize>)>);
+    Reporter::new(move |p| {
+        let mut last = last.lock();
+        let phase_changed = last.is_none_or(|(_, total)| total != p.total);
+        let finished = p.total == Some(p.done);
+        let due = last.is_none_or(|(at, _)| at.elapsed() >= Duration::from_millis(100));
+        if phase_changed || finished || due {
+            *last = Some((Instant::now(), p.total));
+            let event = ScanProgress {
+                id: id.clone(),
+                done: p.done,
+                total: p.total,
+            };
+            let _ = app.emit("cleaner-progress", event);
+        }
+    })
 }
 
 #[derive(Serialize)]
@@ -172,6 +226,7 @@ pub struct Skipped {
 
 #[tauri::command]
 pub async fn cleaner_clean(
+    app: tauri::AppHandle,
     state: State<'_>,
     id: String,
     skip_quarantine: bool,
@@ -184,6 +239,8 @@ pub async fn cleaner_clean(
             .into_iter()
             .filter(|f| !exclude.contains(&f.path))
             .collect();
+        // While cleaning, `done` and `total` count bytes.
+        let progress = progress_events(app, id.clone());
         let outcome = quarantine::clean(
             &state.log_db.lock(),
             &state.protector,
@@ -192,6 +249,7 @@ pub async fn cleaner_clean(
                 category: &id,
                 items: &items,
                 skip_quarantine,
+                progress: Some(&|done, total| progress.report(done as usize, Some(total as usize))),
             },
         )?;
         Ok(CleanResult {
@@ -240,18 +298,28 @@ fn display(path: &Path) -> String {
 
 // ----- quarantine -----------------------------------------------------------
 
+// Every command that uses the clean log is async and runs off the main thread: a clean holds the
+// log for as long as it runs, and a command on the main thread waiting for it would freeze the
+// window.
+
 #[tauri::command]
-pub fn quarantine_size(state: State<'_>) -> AppResult<u64> {
-    Ok(quarantine::size(&state.log_db.lock())?)
+pub async fn quarantine_size(state: State<'_>) -> AppResult<u64> {
+    blocking(&state, |state| Ok(quarantine::size(&state.log_db.lock())?)).await
 }
 
 #[tauri::command]
-pub fn quarantine_cleans(state: State<'_>, limit: Option<u32>) -> AppResult<Vec<CleanRecord>> {
-    let mut cleans = quarantine::cleans(&state.log_db.lock(), limit.unwrap_or(100))?;
-    for item in cleans.iter_mut().flat_map(|c| c.items.iter_mut()) {
-        item.original_path = display(Path::new(&item.original_path));
-    }
-    Ok(cleans)
+pub async fn quarantine_cleans(
+    state: State<'_>,
+    limit: Option<u32>,
+) -> AppResult<Vec<CleanRecord>> {
+    blocking(&state, move |state| {
+        let mut cleans = quarantine::cleans(&state.log_db.lock(), limit.unwrap_or(100))?;
+        for item in cleans.iter_mut().flat_map(|c| c.items.iter_mut()) {
+            item.original_path = display(Path::new(&item.original_path));
+        }
+        Ok(cleans)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -346,6 +414,17 @@ pub fn open_data_dir(app: tauri::AppHandle) -> AppResult<()> {
         .arg(dir)
         .spawn()?;
     Ok(())
+}
+
+/// The folders Ploof looks for projects in when the user has chosen none.
+#[tauri::command]
+pub fn default_project_roots(state: State<'_>) -> Vec<String> {
+    state
+        .context
+        .project_roots
+        .iter()
+        .map(|p| display(p))
+        .collect()
 }
 
 #[tauri::command]

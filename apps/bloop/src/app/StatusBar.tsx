@@ -59,7 +59,6 @@ export function StatusBar() {
         </div>
       )}
       <div className="ml-auto flex h-full items-center">
-        <span className="px-2 text-subtle">{t("Local only · no telemetry")}</span>
         <button
           className={cn(
             "flex h-full items-center gap-1.5 px-2 hover:bg-hover hover:text-text",

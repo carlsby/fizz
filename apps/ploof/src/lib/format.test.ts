@@ -6,7 +6,7 @@ vi.mock("@/i18n", () => ({
     text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k])),
 }));
 
-const { formatBytes, relativeTime } = await import("./format");
+const { formatBytes, formatPercent, relativeTime } = await import("./format");
 
 describe("formatBytes", () => {
   it("picks the unit and keeps one decimal below 100", () => {
@@ -30,5 +30,15 @@ describe("relativeTime", () => {
     expect(relativeTime(now - 3 * 3_600_000, now)).toBe("3 h ago");
     expect(relativeTime(now - 26 * 3_600_000, now)).toBe("yesterday");
     expect(relativeTime(now - 5 * 86_400_000, now)).toBe("5 days ago");
+    expect(relativeTime(now - 90 * 86_400_000, now)).toBe("3 months ago");
+    expect(relativeTime(now - 800 * 86_400_000, now)).toBe("2 years ago");
+  });
+});
+
+describe("formatPercent", () => {
+  it("rounds to whole percent and stays between 0 and 100", () => {
+    expect(formatPercent(0.424)).toBe("42%");
+    expect(formatPercent(1.2)).toBe("100%");
+    expect(formatPercent(-1)).toBe("0%");
   });
 });

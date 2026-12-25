@@ -29,6 +29,7 @@ pub fn children_where(root: &Path, keep: impl Fn(&str) -> bool) -> std::io::Resu
             bytes: size_of(&path),
             path,
             scan_root: root.to_path_buf(),
+            ..Finding::default()
         });
     }
     Ok(found)

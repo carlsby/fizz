@@ -5,7 +5,8 @@ import { cleanerText } from "@/cleaners/registry";
 import { ConfirmClean } from "@/components/ConfirmClean";
 import { SafetyBadge } from "@/components/SafetyBadge";
 import { skipReason } from "@/components/skipReasons";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatPercent, relativeTime } from "@/lib/format";
+import type { ScanProgress } from "@/lib/ipc";
 import type { CleanerInfo } from "@/lib/ipc";
 import { selectedBytes, skipsQuarantine, useScans } from "@/stores/scans";
 import { useSettings } from "@/stores/settings";
@@ -41,6 +42,13 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {busy && state?.progress && (
+            <span className="text-[12px] text-muted tabular-nums">
+              {state.status === "cleaning"
+                ? cleanProgressText(state.progress)
+                : progressText(state.progress)}
+            </span>
+          )}
           {result && (
             <span className="text-[13px] font-semibold tabular-nums">{formatBytes(bytes)}</span>
           )}
@@ -109,7 +117,7 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
           </button>
           {open && result.count > 0 && (
             <ul className="max-h-72 overflow-y-auto px-2 pb-2">
-              {result.largest.map((f) => {
+              {result.items.map((f) => {
                 const included = !state!.excluded.includes(f.path);
                 return (
                   <li key={f.path}>
@@ -126,8 +134,17 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
                         )}
                         title={f.path}
                       >
-                        {f.path}
+                        {f.project ?? f.path}
                       </span>
+                      {f.kind && <span className="badge shrink-0">{f.kind}</span>}
+                      {f.lastUsed !== null && (
+                        <span
+                          className="w-[110px] shrink-0 text-right text-subtle"
+                          title={t("Project last changed")}
+                        >
+                          {relativeTime(f.lastUsed)}
+                        </span>
+                      )}
                       <span className="shrink-0 tabular-nums text-muted">
                         {formatBytes(f.bytes)}
                       </span>
@@ -135,9 +152,9 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
                   </li>
                 );
               })}
-              {result.count > result.largest.length && (
+              {result.count > result.items.length && (
                 <li className="px-2 py-1 text-[12px] text-subtle">
-                  {t("…and {n} smaller items", { n: result.count - result.largest.length })}
+                  {t("…and {n} smaller items", { n: result.count - result.items.length })}
                 </li>
               )}
             </ul>
@@ -156,4 +173,20 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
       />
     </section>
   );
+}
+
+/** "Found 42…" while the total is unknown, then a percentage. */
+function progressText({ done, total }: Pick<ScanProgress, "done" | "total">): string {
+  if (total === null) return t("Found {n}…", { n: done });
+  return formatPercent(total === 0 ? 1 : done / total);
+}
+
+/** "1.2 GB of 14.5 GB (8%)" while cleaning. */
+function cleanProgressText({ done, total }: Pick<ScanProgress, "done" | "total">): string {
+  const all = total ?? done;
+  return t("{done} of {total} ({percent})", {
+    done: formatBytes(done),
+    total: formatBytes(all),
+    percent: formatPercent(all === 0 ? 1 : done / all),
+  });
 }

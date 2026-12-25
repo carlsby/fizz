@@ -15,7 +15,6 @@ export const sv: Record<string, string> = {
   Maximize: "Maximera",
   Restore: "Återställ",
   Close: "Stäng",
-  "Local only · no telemetry": "Bara lokalt · ingen telemetri",
   "In quarantine: {size}": "I karantän: {size}",
   "Empty now": "Töm nu",
 
@@ -125,6 +124,35 @@ export const sv: Record<string, string> = {
   "Invalid link": "Ogiltig länk",
   "This kind of link is not supported.": "Den här sortens länk stöds inte.",
 
+  // Developer
+  Developer: "Utvecklare",
+  "Build folders and package caches from your projects and tools. They come back when you install or build again.":
+    "Byggmappar och paketcacher från dina projekt och verktyg. De kommer tillbaka när du installerar eller bygger igen.",
+  "Projects are looked for in your user folder.": "Projekt letas efter i din användarmapp.",
+  "Projects are looked for in {folders}.": "Projekt letas efter i {folders}.",
+  Change: "Ändra",
+  "Found {n}…": "Hittat {n} …",
+  "{done} of {total} ({percent})": "{done} av {total} ({percent})",
+  "Project last changed": "När projektet senast ändrades",
+  "Build folders": "Byggmappar",
+  "node_modules, Rust target, Unity Library and other build folders in your projects, oldest project first. Projects changed in the last 30 days start unticked.":
+    "node_modules, Rusts target, Unitys Library och andra byggmappar i dina projekt, äldsta projektet först. Projekt som har ändrats de senaste 30 dagarna är urbockade från början.",
+  "The project needs installing or building again before it runs, which takes time and may download a lot.":
+    "Projektet behöver installeras eller byggas igen innan det går att köra, vilket tar tid och kan ladda ner mycket.",
+  "Package caches": "Paketcacher",
+  "Packages npm, Cargo, Gradle, NuGet and pip keep so they need not download them again.":
+    "Paket som npm, Cargo, Gradle, NuGet och pip sparar så att de inte behöver ladda ner dem igen.",
+  "The next install or build downloads the packages it needs again.":
+    "Nästa installation eller bygge laddar ner de paket som behövs igen.",
+  "Project folders": "Projektmappar",
+  "Show Developer": "Visa Utvecklare",
+  "Build folders and package caches from programming projects.":
+    "Byggmappar och paketcacher från programmeringsprojekt.",
+  "The Developer view looks for build folders in these folders and the folders inside them.":
+    "Utvecklarvyn letar efter byggmappar i de här mapparna och mapparna i dem.",
+  Default: "Standard",
+  "Add folder": "Lägg till mapp",
+
   // Settings
   Appearance: "Utseende",
   Theme: "Tema",
@@ -158,6 +186,8 @@ export const sv: Record<string, string> = {
   "{n} h ago": "för {n} h sedan",
   yesterday: "i går",
   "{n} days ago": "för {n} dagar sedan",
+  "{n} months ago": "för {n} månader sedan",
+  "{n} years ago": "för {n} år sedan",
 
   // Examples in i18n/index.ts
   "{n} files": "{n} filer",

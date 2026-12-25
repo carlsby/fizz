@@ -1,4 +1,6 @@
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
 import { FontSelect, Segmented, Switch } from "@fizz/ui";
 import { MONO_FONTS, UI_FONTS, UI_SCALES } from "@fizz/theme";
 import { CLEANERS } from "@/cleaners/registry";
@@ -133,6 +135,20 @@ export function Settings() {
         })}
       </Section>
 
+      <Section title={t("Developer")}>
+        <Row
+          label={t("Show Developer")}
+          hint={t("Build folders and package caches from programming projects.")}
+        >
+          <Switch
+            label={t("Show Developer")}
+            checked={s.showDeveloper}
+            onChange={(v) => s.set("showDeveloper", v)}
+          />
+        </Row>
+        {s.showDeveloper && <ProjectFolderSettings />}
+      </Section>
+
       <Section title={t("History & data")}>
         <Row label={t("Data folder")}>
           <button className="btn" onClick={() => void systemApi.openDataDir()}>
@@ -140,6 +156,66 @@ export function Settings() {
           </button>
         </Row>
       </Section>
+    </div>
+  );
+}
+
+/** The folders the Developer view looks for projects in. */
+function ProjectFolderSettings() {
+  const roots = useSettings((s) => s.projectRoots);
+  const set = useSettings((s) => s.set);
+  const [defaults, setDefaults] = useState<string[]>([]);
+
+  useEffect(() => {
+    systemApi
+      .defaultProjectRoots()
+      .then(setDefaults)
+      .catch(() => {});
+  }, []);
+
+  const add = async () => {
+    const picked = await open({ directory: true, multiple: false });
+    if (typeof picked === "string" && !roots.includes(picked)) {
+      set("projectRoots", [...roots, picked]);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <div className="text-[13px]">{t("Project folders")}</div>
+      <p className="text-[12px] text-muted">
+        {t(
+          "The Developer view looks for build folders in these folders and the folders inside them.",
+        )}
+      </p>
+      <ul className="flex flex-col gap-1">
+        {(roots.length > 0 ? roots : defaults).map((root) => (
+          <li key={root} className="flex items-center gap-2 text-[12.5px]">
+            <span className="selectable min-w-0 flex-1 truncate font-mono">{root}</span>
+            {roots.length > 0 ? (
+              <button
+                className="icon-btn h-6 w-6"
+                title={t("Remove")}
+                onClick={() =>
+                  set(
+                    "projectRoots",
+                    roots.filter((r) => r !== root),
+                  )
+                }
+              >
+                <X size={12} />
+              </button>
+            ) : (
+              <span className="text-subtle">{t("Default")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div>
+        <button className="btn" onClick={() => void add()}>
+          <Plus size={13} /> {t("Add folder")}
+        </button>
+      </div>
     </div>
   );
 }

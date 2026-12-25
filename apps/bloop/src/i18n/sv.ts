@@ -99,7 +99,6 @@ export const sv: Record<string, string> = {
   "Close all tabs": "Stäng alla flikar",
   "Close (middle click)": "Stäng (mittenklick)",
   "Open a tool": "Öppna ett verktyg",
-  "Local only · no telemetry": "Bara lokalt · ingen telemetri",
   "Toggle theme": "Byt tema",
   "Switch to light theme": "Byt till ljust tema",
   "Switch to dark theme": "Byt till mörkt tema",
