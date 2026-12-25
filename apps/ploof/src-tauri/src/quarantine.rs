@@ -34,6 +34,9 @@ pub struct Request<'a> {
     pub items: &'a [Finding],
     /// Remove the paths straight away instead of moving them to quarantine.
     pub skip_quarantine: bool,
+    /// Called before each item and once at the end with how many of the found bytes have been
+    /// handled and how many there are in all.
+    pub progress: Option<&'a dyn Fn(u64, u64)>,
 }
 
 /// What a clean did.
@@ -90,10 +93,23 @@ pub fn clean(
         ..Outcome::default()
     };
 
+    let total: u64 = request.items.iter().map(|f| f.bytes).sum();
+    let mut handled = 0;
+    let report = |handled| {
+        if let Some(progress) = request.progress {
+            progress(handled, total);
+        }
+    };
+
     for Finding {
-        path, scan_root, ..
+        path,
+        scan_root,
+        bytes: found_bytes,
+        ..
     } in request.items
     {
+        report(handled);
+        handled += found_bytes;
         let resolved = match protector.check(path, scan_root) {
             Ok(resolved) => resolved,
             Err(refusal) => {
@@ -150,6 +166,7 @@ pub fn clean(
             }
         }
     }
+    report(total);
     Ok(outcome)
 }
 
@@ -456,7 +473,7 @@ mod tests {
                 .map(|p| Finding {
                     path: self.path(p),
                     scan_root: scan_root.clone(),
-                    bytes: 0,
+                    ..Finding::default()
                 })
                 .collect();
             let q = self.path("q");
@@ -468,6 +485,7 @@ mod tests {
                     category: "test",
                     items: &items,
                     skip_quarantine,
+                    progress: None,
                 },
             )
             .unwrap()

@@ -1,5 +1,6 @@
 /** Typed wrappers for every Rust command. Keep in sync with src-tauri/src/commands.rs. */
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type Safety = "safe" | "checkFirst" | "youDecide";
 
@@ -10,18 +11,38 @@ export interface CleanerInfo {
   needsAdmin: boolean;
 }
 
+/**
+ * How far a scan or a clean has come. While scanning `done` and `total` count items, and `total`
+ * is null while the cleaner cannot know how many there are; while cleaning they count bytes.
+ */
+export interface ScanProgress {
+  id: string;
+  done: number;
+  total: number | null;
+}
+
+/** Calls `handle` with the progress of every scan and clean. */
+export const onScanProgress = (handle: (p: ScanProgress) => void): Promise<UnlistenFn> =>
+  listen<ScanProgress>("cleaner-progress", (e) => handle(e.payload));
+
 export interface Finding {
   path: string;
   scanRoot: string;
   bytes: number;
+  /** What kind of thing it is, such as "node_modules" or "npm". */
+  kind: string | null;
+  /** The project a build folder belongs to. */
+  project: string | null;
+  /** When it, or its project, was last changed (ms since 1970). */
+  lastUsed: number | null;
 }
 
 export interface ScanResult {
   id: string;
   bytes: number;
   count: number;
-  /** The largest findings, largest first. */
-  largest: Finding[];
+  /** The largest findings, largest first; or every finding, oldest first, for build folders. */
+  items: Finding[];
 }
 
 export interface CleanResult {
@@ -70,7 +91,8 @@ export interface AppError {
 
 export const cleanerApi = {
   list: () => invoke<CleanerInfo[]>("cleaners_list"),
-  scan: (id: string) => invoke<ScanResult>("cleaner_scan", { id }),
+  scan: (id: string, projectRoots?: string[]) =>
+    invoke<ScanResult>("cleaner_scan", { id, projectRoots }),
   clean: (id: string, skipQuarantine: boolean, exclude: string[]) =>
     invoke<CleanResult>("cleaner_clean", { id, skipQuarantine, exclude }),
 };
@@ -85,6 +107,7 @@ export const quarantineApi = {
 
 export const systemApi = {
   drives: () => invoke<Drive[]>("drives_list"),
+  defaultProjectRoots: () => invoke<string[]>("default_project_roots"),
   appInfo: () => invoke<{ version: string; dataDir: string }>("app_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLink: (url: string) => invoke<void>("open_link", { url }),

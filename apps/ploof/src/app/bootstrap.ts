@@ -1,7 +1,8 @@
 import { applyTheme, installThemeListeners } from "./theme";
-import { quarantineApi } from "@/lib/ipc";
+import { onScanProgress, quarantineApi } from "@/lib/ipc";
 import { useCleaners } from "@/stores/cleaners";
 import { useQuarantine } from "@/stores/quarantine";
+import { useScans } from "@/stores/scans";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 
@@ -13,6 +14,7 @@ export async function bootstrap() {
   applyTheme();
   installThemeListeners();
   await useCleaners.getState().load();
+  await onScanProgress((p) => useScans.getState().progress(p));
   await expire();
   setInterval(() => void expire(), HOUR);
 }

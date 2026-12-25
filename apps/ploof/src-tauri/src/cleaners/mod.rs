@@ -2,8 +2,10 @@
 //! checked by `protect` and moved by `quarantine`, so a bug in a cleaner can at worst find too much.
 
 mod browsers;
+pub mod build_folders;
 mod common;
 mod crash_dumps;
+mod package_caches;
 mod temp;
 mod thumbnails;
 
@@ -19,6 +21,35 @@ pub enum Safety {
 }
 
 /// The folders on this computer that cleaners look in. Tests point them at temporary folders.
+/// How far a scan has come. `total` is `None` while the cleaner cannot know how much is left,
+/// such as while it looks for projects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Progress {
+    pub done: usize,
+    pub total: Option<usize>,
+}
+
+/// Where a cleaner reports its progress. Does nothing unless the scan asked for it.
+#[derive(Clone, Default)]
+pub struct Reporter(Option<std::sync::Arc<dyn Fn(Progress) + Send + Sync>>);
+
+impl Reporter {
+    pub fn new(report: impl Fn(Progress) + Send + Sync + 'static) -> Reporter {
+        Reporter(Some(std::sync::Arc::new(report)))
+    }
+    pub fn report(&self, done: usize, total: Option<usize>) {
+        if let Some(report) = &self.0 {
+            report(Progress { done, total });
+        }
+    }
+}
+
+impl std::fmt::Debug for Reporter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Reporter")
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ScanContext {
     pub temp: Option<PathBuf>,
@@ -27,6 +58,12 @@ pub struct ScanContext {
     pub app_data: Option<PathBuf>,
     pub local_app_data: Option<PathBuf>,
     pub program_data: Option<PathBuf>,
+    /// `CARGO_HOME` and `GRADLE_USER_HOME`, when they are set.
+    pub cargo_home: Option<PathBuf>,
+    pub gradle_home: Option<PathBuf>,
+    /// The folders to look for projects in.
+    pub project_roots: Vec<PathBuf>,
+    pub progress: Reporter,
 }
 
 impl ScanContext {
@@ -40,18 +77,28 @@ impl ScanContext {
             app_data: var("APPDATA"),
             local_app_data: var("LOCALAPPDATA"),
             program_data: var("ProgramData"),
+            cargo_home: var("CARGO_HOME"),
+            gradle_home: var("GRADLE_USER_HOME"),
+            project_roots: var("USERPROFILE").into_iter().collect(),
+            progress: Reporter::default(),
         }
     }
 }
 
 /// A file or folder a cleaner found.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
     pub path: PathBuf,
     /// The folder the cleaner scanned to find it. The path must be inside it to be cleaned.
     pub scan_root: PathBuf,
     pub bytes: u64,
+    /// What kind of thing it is, such as `node_modules`, when a cleaner finds several kinds.
+    pub kind: Option<String>,
+    /// The project it belongs to, for build folders.
+    pub project: Option<PathBuf>,
+    /// When it, or its project, was last changed, in milliseconds since 1970.
+    pub last_used: Option<i64>,
 }
 
 pub trait Cleaner: Send + Sync {
@@ -96,6 +143,8 @@ pub fn registry() -> Registry {
         Box::new(browsers::Browsers),
         Box::new(thumbnails::Thumbnails),
         Box::new(crash_dumps::CrashDumps),
+        Box::new(build_folders::BuildFolders),
+        Box::new(package_caches::PackageCaches),
     ])
 }
 
@@ -134,6 +183,7 @@ mod tests {
                         path,
                         scan_root: root.clone(),
                         bytes,
+                        ..Finding::default()
                     })
                 })
                 .collect()
@@ -193,6 +243,7 @@ mod tests {
 
         let conn = crate::db::in_memory();
         let q = dir.path().join("q");
+        let reports = std::cell::RefCell::new(Vec::new());
         let outcome = quarantine::clean(
             &conn,
             &Protector::new(&Rules::default()),
@@ -201,10 +252,14 @@ mod tests {
                 category: FakeTemp.id(),
                 items: &findings,
                 skip_quarantine: false,
+                progress: Some(&|done, total| reports.borrow_mut().push((done, total))),
             },
         )
         .unwrap();
         assert_eq!((outcome.done, outcome.bytes), (2, 4));
+        let reports = reports.into_inner();
+        assert_eq!(reports.len(), 3);
+        assert_eq!((reports[0], reports[2]), ((0, 4), (4, 4)));
         assert_eq!(fs::read_dir(&temp).unwrap().count(), 0);
     }
 
@@ -212,7 +267,17 @@ mod tests {
     fn every_cleaner_has_its_own_id() {
         let ids: Vec<&str> = registry().all().map(|c| c.id()).collect();
         let unique: std::collections::HashSet<_> = ids.iter().collect();
-        assert_eq!(ids, ["temp", "browsers", "thumbnails", "crash-dumps"]);
+        assert_eq!(
+            ids,
+            [
+                "temp",
+                "browsers",
+                "thumbnails",
+                "crash-dumps",
+                "build-folders",
+                "package-caches"
+            ]
+        );
         assert_eq!(unique.len(), ids.len());
     }
 }
