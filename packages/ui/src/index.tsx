@@ -346,6 +346,34 @@ export function StatusDot({ tone }: { tone: "ok" | "warn" | "danger" | "idle" | 
   );
 }
 
+/** A font picker that shows each font in itself. A value not in the list shows as Custom. */
+export function FontSelect({
+  value,
+  fonts,
+  onChange,
+}: {
+  value: string;
+  fonts: { name: string; css: string }[];
+  onChange: (v: string) => void;
+}) {
+  const known = fonts.some((f) => f.css === value);
+  return (
+    <select
+      className="select w-[220px]"
+      value={known ? value : "__custom"}
+      onChange={(e) => e.target.value !== "__custom" && onChange(e.target.value)}
+      style={{ fontFamily: value }}
+    >
+      {fonts.map((f) => (
+        <option key={f.name} value={f.css} style={{ fontFamily: f.css }}>
+          {f.name}
+        </option>
+      ))}
+      {!known && <option value="__custom">{t("Custom")}</option>}
+    </select>
+  );
+}
+
 export { Toasts } from "./Toasts";
 export { toast, useToasts, type Toast } from "./toast";
 export { setTranslator } from "./text";

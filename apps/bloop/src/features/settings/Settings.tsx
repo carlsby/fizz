@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { comboFromEvent } from "@/app/shortcuts";
 import { Logo } from "@/app/Logo";
-import { Modal, Segmented, Switch } from "@fizz/ui";
+import { FontSelect, Modal, Segmented, Switch } from "@fizz/ui";
 import { RESOLVERS } from "@/features/dns/resolvers";
 import { dbApi, errorMessage, toolsApi, type AppInfo } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
@@ -57,33 +57,6 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
       <h2 className="mb-1 text-[15px] font-semibold">{t(name)}</h2>
       {children}
     </section>
-  );
-}
-
-function FontSelect({
-  value,
-  fonts,
-  onChange,
-}: {
-  value: string;
-  fonts: { name: string; css: string }[];
-  onChange: (v: string) => void;
-}) {
-  const known = fonts.some((f) => f.css === value);
-  return (
-    <select
-      className="select w-[220px]"
-      value={known ? value : "__custom"}
-      onChange={(e) => e.target.value !== "__custom" && onChange(e.target.value)}
-      style={{ fontFamily: value }}
-    >
-      {fonts.map((f) => (
-        <option key={f.name} value={f.css} style={{ fontFamily: f.css }}>
-          {f.name}
-        </option>
-      ))}
-      {!known && <option value="__custom">{t("Custom")}</option>}
-    </select>
   );
 }
 

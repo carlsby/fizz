@@ -1,5 +1,6 @@
 import { FolderOpen } from "lucide-react";
-import { Segmented, Switch } from "@fizz/ui";
+import { FontSelect, Segmented, Switch } from "@fizz/ui";
+import { MONO_FONTS, UI_FONTS, UI_SCALES } from "@fizz/theme";
 import { CLEANERS } from "@/cleaners/registry";
 import { expire } from "@/app/bootstrap";
 import { systemApi, type KeepFor } from "@/lib/ipc";
@@ -41,6 +42,26 @@ export function Settings() {
               { value: "light", label: t("Light") },
               { value: "dark", label: t("Dark") },
             ]}
+          />
+        </Row>
+        <Row label={t("Interface font")}>
+          <FontSelect value={s.uiFont} fonts={UI_FONTS} onChange={(v) => s.set("uiFont", v)} />
+        </Row>
+        <Row label={t("Font for paths")}>
+          <FontSelect
+            value={s.monoFont}
+            fonts={MONO_FONTS}
+            onChange={(v) => s.set("monoFont", v)}
+          />
+        </Row>
+        <Row label={t("Interface scale")} hint={t("Zoom the whole interface.")}>
+          <Segmented
+            value={String(s.uiScale)}
+            onChange={(v) => s.set("uiScale", Number(v))}
+            options={UI_SCALES.map((v) => ({
+              value: String(v),
+              label: `${Math.round(v * 100)}%`,
+            }))}
           />
         </Row>
         <Row label={t("Language")}>

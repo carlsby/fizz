@@ -2,7 +2,7 @@
   "name": "@fizz/theme",
   "version": "0.0.0",
   "private": true,
-  "description": "The Fizz theme: light and dark colours for Tailwind, and the apps' logo colours",
+  "description": "The Fizz theme: light and dark colours for Tailwind, the apps' logo colours and the fonts they offer",
   "license": "MIT",
   "type": "module",
   "exports": {

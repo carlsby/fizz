@@ -7,8 +7,14 @@ export function isDark() {
   return theme === "dark" || (theme === "system" && media.matches);
 }
 
+/** Applies the theme, fonts and scale from the settings to the document. */
 export function applyTheme() {
-  document.documentElement.dataset.theme = isDark() ? "dark" : "light";
+  const s = useSettings.getState();
+  const root = document.documentElement;
+  root.dataset.theme = isDark() ? "dark" : "light";
+  root.style.setProperty("--font-ui", s.uiFont);
+  root.style.setProperty("--font-mono", s.monoFont);
+  root.style.setProperty("zoom", String(s.uiScale));
 }
 
 let installed = false;
@@ -17,6 +23,12 @@ export function installThemeListeners() {
   installed = true;
   media.addEventListener("change", applyTheme);
   useSettings.subscribe((s, prev) => {
-    if (s.theme !== prev.theme) applyTheme();
+    if (
+      s.theme !== prev.theme ||
+      s.uiFont !== prev.uiFont ||
+      s.monoFont !== prev.monoFont ||
+      s.uiScale !== prev.uiScale
+    )
+      applyTheme();
   });
 }

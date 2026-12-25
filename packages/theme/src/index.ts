@@ -10,3 +10,5 @@ export const APP_COLORS = {
 } as const;
 
 export type AppName = keyof typeof APP_COLORS;
+
+export * from "./fonts";
