@@ -39,7 +39,7 @@ Bloop has live checks against the real network and operating system, which are s
 
 > On Windows, run `npm test` from a shell whose current directory uses an upper-case drive letter (`C:\…`). A lower-case `c:\` makes Vitest load two copies of itself, and every suite fails with "Cannot read properties of undefined (reading 'config')".
 
-CI runs all of the above on every pull request, on a Windows runner.
+CI runs all of the above on a Windows runner, with the frontend and Rust checks side by side. A pull request skips what it cannot affect: one that changes only documentation runs just the link check, and one without Rust changes skips `cargo test`. Every push to main runs everything.
 
 ## Repository layout
 
