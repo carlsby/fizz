@@ -48,7 +48,6 @@ apps/
   noot/               src/ (React) and src-tauri/ (Rust) for each app
   bloop/
   ploof/              being built
-  hub/                planned: app list, installer, updater, shared settings, global search
 crates/               Shared Rust
   fizz-core/          SQLite storage: key/value state and history
   fizz-shell/         Shared Tauri helpers: opening links safely

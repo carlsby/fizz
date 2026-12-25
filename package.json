@@ -1,7 +1,7 @@
 {
   "name": "fizz",
   "private": true,
-  "description": "A suite of small open source apps for Windows, and a hub that installs and updates them",
+  "description": "A suite of small open source apps for Windows",
   "license": "MIT",
   "type": "module",
   "repository": {

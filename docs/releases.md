@@ -10,7 +10,6 @@ Each app is released on its own, with a tag per app:
 noot-v2.1.0
 bloop-v1.4.0
 ploof-v0.1.0
-hub-v1.0.0
 ```
 
 A tag starts a GitHub Actions workflow that:
@@ -18,7 +17,9 @@ A tag starts a GitHub Actions workflow that:
 1. builds the app's NSIS installer,
 2. signs the update with Fizz's update key (Tauri updater),
 3. creates a GitHub release with the installer, `SHA256SUMS.txt`, `latest.json` for the updater and a build attestation,
-4. updates `manifest/apps.json` with the new version, download link and checksum, which the hub reads.
+4. rebuilds `Fizz-setup.exe` with the latest installer of every app and adds it to the release, so the latest release always has it.
+
+Each app's updater reads `latest.json` from its own latest release, so an app only sees its own updates.
 
 Versions follow [semantic versioning](https://semver.org).
 

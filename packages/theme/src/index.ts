@@ -1,5 +1,5 @@
 /**
- * The colour of each Fizz app's logo and icon. The hub uses them to tell the apps apart.
+ * The colour of each Fizz app's logo and icon, which tells the apps apart.
  * The interface colours are in theme.css.
  */
 export const APP_COLORS = {

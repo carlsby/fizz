@@ -23,7 +23,7 @@ depends on `tauri-plugin-updater`.
 - There are no update endpoints to redirect and no existing update key to keep.
   Fizz can create one new update key pair for all apps (phase 7, after asking).
 - Existing installations will not move over on their own. Users install the new
-  version once, by hand or through the hub; after that the updater takes over.
+  version once, by hand or with `Fizz-setup.exe`; after that the updater takes over.
 - Installing over an existing installation works as long as the identifier is
   unchanged: Bloop keeps `se.carlsby.bloop`, and its data in
   `%APPDATA%\se.carlsby.bloop\` is picked up as before.
@@ -33,7 +33,6 @@ depends on `tauri-plugin-updater`.
   app copies `%APPDATA%\se.carlsby.noot.next\` and the WebView2 localStorage from
   `%LOCALAPPDATA%\se.carlsby.noot.next\`, checks the copied database and renames
   the old data folder to `se.carlsby.noot.next.old` (`src-tauri/src/migrate.rs`).
-  The hub (phase 6) has to recognise both installations.
 - Noot 1.x (Electron, NeDB in `%APPDATA%\Noot\Noot_save`) is a separate app and
   keeps working. New Noot does not remove it. Its notes come over with
   **Settings → Import from the old Noot**, which can be run again without
