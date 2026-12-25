@@ -44,7 +44,19 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PUBKEY_PLACEHOLDER",
+      "endpoints": ["https://github.com/carlsby/fizz/releases/download/fizz/ploof.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

@@ -375,6 +375,7 @@ export function FontSelect({
 }
 
 export { Toasts } from "./Toasts";
+export { UpdateButton, type UpdateButtonProps } from "./UpdateButton";
 export { toast, useToasts, type Toast } from "./toast";
 export { setTranslator } from "./text";
 export { cn, copyText, uid } from "./utils";

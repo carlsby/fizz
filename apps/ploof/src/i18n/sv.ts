@@ -186,6 +186,15 @@ export const sv: Record<string, string> = {
   "Installed games, mod packs and recorded clips.":
     "Installerade spel, modpaket och inspelade klipp.",
 
+  "Updating… {percent}%": "Uppdaterar … {percent} %",
+  "Update failed. Try again": "Uppdateringen misslyckades. Försök igen",
+  "Update to {version}": "Uppdatera till {version}",
+  "Downloads the new version and restarts the app.":
+    "Laddar ner den nya versionen och startar om appen.",
+  "Check for updates": "Leta efter uppdateringar",
+  "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.":
+    "Letar efter en ny version på GitHub när appen startar. Inget laddas ner förrän du klickar på Uppdatera.",
+  Updates: "Uppdateringar",
   // Settings
   Appearance: "Utseende",
   Theme: "Tema",

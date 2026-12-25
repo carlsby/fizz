@@ -270,4 +270,14 @@ export const sv: Record<string, string> = {
     "{notes} och {folders} läggs till från {file}. Dina befintliga anteckningar behålls, och det som redan har importerats hoppas över. Gamla Noot ändras inte.",
   "Import from the old Noot": "Importera från gamla Noot",
   "A file from the old Noot is larger than 50 MB.": "En fil från gamla Noot är större än 50 MB.",
+  "Downloads the new version and restarts Noot.":
+    "Laddar ner den nya versionen och startar om Noot.",
+  "Updating… {percent}%": "Uppdaterar … {percent} %",
+  "Update failed. Try again": "Uppdateringen misslyckades. Försök igen",
+  "Update to {version}": "Uppdatera till {version}",
+  Updates: "Uppdateringar",
+  "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.":
+    "Letar efter en ny version på GitHub när Noot startar. Inget laddas ner förrän du klickar på Uppdatera.",
+  On: "På",
+  Off: "Av",
 };

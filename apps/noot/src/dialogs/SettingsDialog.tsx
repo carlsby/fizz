@@ -12,6 +12,9 @@ interface SettingsDialogProps {
   /** Editor font size in pixels, 14–20. */
   fontSize: number;
   onFontSize: (size: number) => void;
+  /** Whether Noot looks for a new version on GitHub. */
+  checkUpdates: boolean;
+  onCheckUpdates: (on: boolean) => void;
   /** Disables the backup buttons while an export or import runs. */
   busy: boolean;
   onExport: () => void;
@@ -28,6 +31,8 @@ export function SettingsDialog({
   onTheme,
   fontSize,
   onFontSize,
+  checkUpdates,
+  onCheckUpdates,
   busy,
   onExport,
   onImport,
@@ -80,6 +85,31 @@ export function SettingsDialog({
             onChange={(e) => onFontSize(Number(e.target.value))}
           />
           <span>{fontSize} px</span>
+        </div>
+      </div>
+      <div className="setting-row">
+        <div>
+          <strong>{t("Updates")}</strong>
+          <span>
+            {t(
+              "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.",
+            )}
+          </span>
+        </div>
+        <div className="theme-switch">
+          {[
+            { on: true, name: t("On") },
+            { on: false, name: t("Off") },
+          ].map(({ on, name }) => (
+            <button
+              key={name}
+              aria-pressed={checkUpdates === on}
+              className={checkUpdates === on ? "active" : ""}
+              onClick={() => onCheckUpdates(on)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
       </div>
       <div className="setting-row">

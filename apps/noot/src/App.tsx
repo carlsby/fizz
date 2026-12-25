@@ -58,6 +58,7 @@ import { LinkDialog } from "./dialogs/LinkDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { ShortcutsDialog } from "./dialogs/ShortcutsDialog";
 import { safeHref } from "./richtext";
+import { useUpdate } from "@fizz/hooks/update";
 import type {
   BuiltInView,
   // Folder is also an icon from lucide-react.
@@ -188,6 +189,13 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("noot.fontSize", String(fontSize));
   }, [fontSize]);
+  const [checkUpdates, setCheckUpdates] = useState(
+    () => localStorage.getItem("noot.checkUpdates") !== "false",
+  );
+  useEffect(() => {
+    localStorage.setItem("noot.checkUpdates", String(checkUpdates));
+  }, [checkUpdates]);
+  const update = useUpdate(checkUpdates);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -1287,6 +1295,22 @@ export default function App() {
         </div>
         <footer className="list-footer">
           <span>{countNotes(filtered.length)}</span>
+          {update.status !== "idle" && update.version && (
+            <button
+              className="text-button update-button"
+              disabled={update.status === "installing"}
+              title={update.error ?? t("Downloads the new version and restarts Noot.")}
+              onClick={() => void update.install()}
+            >
+              {update.status === "installing"
+                ? t("Updating… {percent}%", {
+                    percent: Math.round((update.progress ?? 0) * 100),
+                  })
+                : update.status === "error"
+                  ? t("Update failed. Try again")
+                  : t("Update to {version}", { version: update.version })}
+            </button>
+          )}
           <IconButton icon={Plus} label={t("New note")} keys="Ctrl N" onClick={createNote} />
         </footer>
       </section>
@@ -1541,6 +1565,8 @@ export default function App() {
           onTheme={setTheme}
           fontSize={fontSize}
           onFontSize={setFontSize}
+          checkUpdates={checkUpdates}
+          onCheckUpdates={setCheckUpdates}
           busy={busy}
           onExport={exportBackup}
           onImport={() => fileRef.current?.click()}

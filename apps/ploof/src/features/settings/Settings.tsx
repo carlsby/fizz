@@ -183,6 +183,21 @@ export function Settings() {
           ))}
       </Section>
 
+      <Section title={t("Updates")}>
+        <Row
+          label={t("Check for updates")}
+          hint={t(
+            "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.",
+          )}
+        >
+          <Switch
+            label={t("Check for updates")}
+            checked={s.checkUpdates}
+            onChange={(v) => s.set("checkUpdates", v)}
+          />
+        </Row>
+      </Section>
+
       <Section title={t("History & data")}>
         <Row label={t("Data folder")}>
           <button className="btn" onClick={() => void systemApi.openDataDir()}>

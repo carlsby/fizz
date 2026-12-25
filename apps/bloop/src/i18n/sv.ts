@@ -426,8 +426,16 @@ export const sv: Record<string, string> = {
   "Bloop was reset": "Bloop återställdes",
   Cancel: "Avbryt",
   Privacy: "Integritet",
-  "Bloop has no accounts, no cloud sync and no telemetry. Network requests are made only when you run a tool that needs one (DNS, WHOIS, public IP, network scan). Editor contents never leave your computer.":
-    "Bloop har inga konton, ingen molnsynk och ingen telemetri. Nätverksanrop görs bara när du kör ett verktyg som behöver det (DNS, WHOIS, publik IP, nätverkssökning). Innehållet i redigerarna lämnar aldrig din dator.",
+  "Updating… {percent}%": "Uppdaterar … {percent} %",
+  "Update failed. Try again": "Uppdateringen misslyckades. Försök igen",
+  "Update to {version}": "Uppdatera till {version}",
+  "Downloads the new version and restarts the app.":
+    "Laddar ner den nya versionen och startar om appen.",
+  "Check for updates": "Leta efter uppdateringar",
+  "Looks for a new version on GitHub at start-up. Nothing is downloaded until you click Update.":
+    "Letar efter en ny version på GitHub när appen startar. Inget laddas ner förrän du klickar på Uppdatera.",
+  "Bloop has no accounts, no cloud sync and no telemetry. Network requests are made only when you run a tool that needs one (DNS, WHOIS, public IP, network scan) and, unless you turn it off, to check GitHub for a new version. Editor contents never leave your computer.":
+    "Bloop har inga konton, ingen molnsynk och ingen telemetri. Nätverksanrop görs bara när du kör ett verktyg som behöver det (DNS, WHOIS, publik IP, nätverkssökning) och, om du inte stänger av det, för att leta efter en ny version på GitHub. Innehållet i redigerarna lämnar aldrig din dator.",
   Yes: "Ja",
   No: "Nej",
   Checked: "Kontrollerad",

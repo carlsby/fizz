@@ -1,5 +1,7 @@
 import { Activity, Moon, Sun, SquareTerminal, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { UpdateButton } from "@fizz/ui";
+import { useUpdate } from "@fizz/hooks/update";
 import { processApi, toolsApi } from "@/lib/ipc";
 import { cn } from "@/lib/utils";
 import { useProcesses } from "@/stores/processes";
@@ -15,6 +17,7 @@ export function StatusBar() {
   useSettings((s) => s.theme);
   const [version, setVersion] = useState("");
   const [procOpen, setProcOpen] = useState(false);
+  const update = useUpdate(useSettings((s) => s.checkUpdates));
   const count = Object.keys(running).length;
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export function StatusBar() {
         </div>
       )}
       <div className="ml-auto flex h-full items-center">
+        <UpdateButton {...update} />
         <button
           className={cn(
             "flex h-full items-center gap-1.5 px-2 hover:bg-hover hover:text-text",
