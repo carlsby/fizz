@@ -15,27 +15,91 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  # Which kinds of files the change touches, so the other jobs can skip what it
+  # cannot affect. Pushes to main and anything unclear run everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+      rust: ${{ steps.files.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ] || ! files=$(git diff --name-only "$BASE...$HEAD"); then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s\n' "$files"
+          # grep reads all its input (no -q), so pipefail never sees a broken pipe.
+          code=false
+          rust=false
+          # Documentation alone needs only the link check.
+          if printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^LICENSE' > /dev/null; then
+            code=true
+          fi
+          # Rust code, its configuration and the workflows themselves.
+          if printf '%s\n' "$files" | grep -E '\.rs$|Cargo\.(toml|lock)$|^rust-toolchain|^crates/|/src-tauri/|^\.github/workflows/' > /dev/null; then
+            rust=true
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-
-      - name: Install Rust (from rust-toolchain.toml)
-        run: rustup show
-
-      - uses: Swatinem/rust-cache@v2
-
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.rust == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust (from rust-toolchain.toml)
+        run: rustup show
+
+      # Only main saves the cache: pull requests read it but never change it,
+      # which also saves the upload time on every pull request.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - run: cargo test --workspace --locked
+
+  # The one check main requires. It passes when every job that ran passed and
+  # the others were skipped on purpose; a failed or cancelled job fails it.
+  check:
+    needs: [changes, frontend, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success|skipped) ;; *) exit 1 ;; esac
+          done
 
   # Relative links and images in the documentation must point at files and
   # headings that exist. External links are not checked, so the job never
