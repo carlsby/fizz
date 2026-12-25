@@ -1,0 +1,146 @@
+name: Release
+
+# A tag such as noot-v2.2.0 releases that app. Afterwards Fizz-setup.exe is rebuilt with the
+# latest installer of every app, and the rolling "fizz" release gets it along with each app's
+# update file (noot.json, bloop.json, ploof.json), which the apps' updaters read.
+on:
+  push:
+    tags: ["noot-v*", "bloop-v*", "ploof-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+# One release at a time, so Fizz-setup.exe is always built from finished releases.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install Rust (from rust-toolchain.toml)
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      - name: Read the tag
+        if: github.ref_type == 'tag'
+        id: tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $app, $version = $tag -split '-v', 2
+          $conf = Get-Content "apps/$app/src-tauri/tauri.conf.json" | ConvertFrom-Json
+          if ($conf.version -ne $version) {
+            throw "The tag says $version, but apps/$app/src-tauri/tauri.conf.json says $($conf.version)."
+          }
+          "app=$app" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "name=$($conf.productName)" >> $env:GITHUB_OUTPUT
+
+      - name: Build the installer
+        if: github.ref_type == 'tag'
+        working-directory: apps/${{ steps.tag.outputs.app }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --config '{\"bundle\":{\"createUpdaterArtifacts\":true}}'
+
+      - name: Collect the files
+        if: github.ref_type == 'tag'
+        id: files
+        shell: pwsh
+        run: |
+          $app = "${{ steps.tag.outputs.app }}"; $version = "${{ steps.tag.outputs.version }}"
+          $name = "${{ steps.tag.outputs.name }}"; $tag = "${{ github.ref_name }}"
+          $out = New-Item -ItemType Directory -Force dist
+          $setup = "$name-$version-setup.exe"
+          Copy-Item "target/release/bundle/nsis/${name}_${version}_x64-setup.exe" "dist/$setup"
+          $signature = Get-Content "target/release/bundle/nsis/${name}_${version}_x64-setup.exe.sig" -Raw
+          @{
+            version = $version
+            notes = "https://github.com/${{ github.repository }}/releases/tag/$tag"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                signature = $signature.Trim()
+                url = "https://github.com/${{ github.repository }}/releases/download/$tag/$setup"
+              }
+            }
+          } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM "dist/latest.json"
+          Get-ChildItem dist -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding utf8NoBOM "dist/SHA256SUMS.txt"
+          "setup=dist/$setup" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/attest-build-provenance@v3
+        if: github.ref_type == 'tag'
+        with:
+          subject-path: ${{ steps.files.outputs.setup }}
+
+      - name: Publish the app's release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* `
+            --title "${{ steps.tag.outputs.name }} ${{ steps.tag.outputs.version }}" `
+            --generate-notes --latest=false
+
+      - name: Fetch the latest installer of every app
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Force setup
+          $releases = gh release list --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json
+          foreach ($app in "noot", "bloop", "ploof") {
+            $release = $releases | Where-Object { $_.tagName -like "$app-v*" -and -not $_.isDraft -and -not $_.isPrerelease } | Select-Object -First 1
+            if (-not $release) { Write-Host "No release of $app yet, so it is left out."; continue }
+            gh release download $release.tagName --dir "setup/$app" --pattern "*-setup.exe" --pattern "latest.json"
+            Move-Item "setup/$app/latest.json" "setup/$app.json"
+          }
+
+      - name: Build Fizz-setup.exe
+        shell: pwsh
+        run: |
+          $makensis = Get-ChildItem "$env:LOCALAPPDATA\tauri\NSIS\makensis.exe", "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $makensis) { choco install nsis -y --no-progress; $makensis = Get-Item "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          $defines = @("/DVERSION=$(Get-Date -Format yyyy.M.d)", "/DOUT=$PWD\setup\Fizz-setup.exe")
+          foreach ($app in "noot", "bloop", "ploof") {
+            $file = Get-ChildItem "setup/$app/*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($file) { $defines += "/D$($app.ToUpper())=$($file.FullName)" }
+          }
+          & $makensis.FullName @defines installer/fizz-setup.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
+          Get-ChildItem setup -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding utf8NoBOM setup/SHA256SUMS.txt
+
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: setup/Fizz-setup.exe
+
+      - name: Publish Fizz-setup.exe
+        shell: pwsh
+        run: |
+          gh release view fizz *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create fizz --title "Fizz" `
+              --notes "Download **Fizz-setup.exe** and tick the apps you want. Each app's own release has its installer and release notes." `
+              --target main
+          }
+          gh release upload fizz (Get-ChildItem setup -File).FullName --clobber
+          gh release edit fizz --latest

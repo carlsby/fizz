@@ -6,8 +6,6 @@
 
 Download `Fizz-setup.exe` from the [latest release](https://github.com/carlsby/fizz/releases/latest), run it and tick the apps you want. Each app's installer can also be downloaded and run on its own, and each app is uninstalled on its own under **Installed apps** in Windows.
 
-`Fizz-setup.exe` is being built. Until then, Noot and Bloop are released as separate installers.
-
 ## Updates
 
 Each app checks the latest GitHub release when it starts and shows a notice when a newer version is out. Nothing is downloaded until you click **Update**. You can turn the check off in each app's settings. The check asks GitHub for a small `latest.json` file and sends nothing about you or your computer.

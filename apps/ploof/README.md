@@ -8,7 +8,7 @@ Ploof is a Windows app that frees up disk space: temp files and caches, develope
 
 The interface is in English and Swedish. See [Stack](#stack) for what it is built with.
 
-> **Status:** being built. This README describes what Ploof is meant to become, and doubles as the project's spec.
+> **Status:** first version. Clean, quarantine, Developer and Games work today. The rest of this README describes what Ploof is meant to become, and doubles as the project's spec.
 
 ## Features
 
