@@ -2,9 +2,9 @@
 
 # Fizz
 
-Fizz is a small suite of open source Windows apps. Download the Fizz hub, pick the apps you want, and Fizz installs and updates them for you. Every app also works on its own, everything runs on your own computer, and there are no accounts and no telemetry.
+Fizz is a small suite of open source Windows apps. Run `Fizz-setup.exe`, tick the apps you want, and each app tells you when an update is out. Every app also works on its own, everything runs on your own computer, and there are no accounts and no telemetry.
 
-> **Status:** Noot and Bloop live here and work today. Ploof and the hub are being built.
+> **Status:** Noot and Bloop live here and work today. Ploof, `Fizz-setup.exe` and updates are being built.
 
 ## <img src="apps/noot/public/noot.svg" width="28" alt="" /> Noot
 
@@ -36,15 +36,11 @@ Ploof is being built.
 
 **[Read more about Ploof →](apps/ploof/README.md)**
 
-## The hub
-
-The hub installs, updates and removes the apps, keeps shared settings such as language and theme in one place, and searches every app with `Ctrl+K`. Uninstalling it leaves your apps and their data alone. The hub is being built.
-
 ## Installing
 
 1. Download `Fizz-setup.exe` from the [latest release](https://github.com/carlsby/fizz/releases/latest).
 2. Run it. Windows shows **"Windows protected your PC"** because Fizz is not code-signed: click **More info**, then **Run anyway**.
-3. Pick your apps in the hub.
+3. Tick the apps you want. Each app then checks GitHub for updates and asks before it installs one.
 
 [Installing Fizz](docs/installing.md) explains Smart App Control and how to check a download.
 
@@ -53,7 +49,7 @@ The hub installs, updates and removes the apps, keeps shared settings such as la
 - [Installing](docs/installing.md): SmartScreen, Smart App Control and checking downloads
 - [Development](docs/development.md): requirements, commands, tests and how the repository is laid out
 - [Adding an app](docs/adding-an-app.md): layout, icon and accent colour
-- [Releases](docs/releases.md): tags, the release workflow and the manifest
+- [Releases](docs/releases.md): tags, the release workflow and updates
 - [Commits](docs/commits.md): how to write commits and pull requests
 - [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
 
