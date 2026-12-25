@@ -1,9 +1,9 @@
 import { Archive, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast, UpdateButton } from "@fizz/ui";
+import { Spinner, UpdateButton } from "@fizz/ui";
 import { useUpdate } from "@fizz/hooks/update";
-import { errorMessage, quarantineApi, systemApi } from "@/lib/ipc";
-import { formatBytes } from "@/lib/format";
+import { systemApi } from "@/lib/ipc";
+import { formatBytes, formatPercent } from "@/lib/format";
 import { useQuarantine } from "@/stores/quarantine";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
@@ -17,7 +17,6 @@ export function StatusBar() {
   const setSetting = useSettings((s) => s.set);
   useSettings((s) => s.theme);
   const [version, setVersion] = useState("");
-  const [emptying, setEmptying] = useState(false);
   const update = useUpdate(useSettings((s) => s.checkUpdates));
 
   useEffect(() => {
@@ -27,18 +26,8 @@ export function StatusBar() {
       .catch(() => {});
   }, []);
 
-  const emptyNow = async () => {
-    setEmptying(true);
-    try {
-      const freed = await quarantineApi.empty({ kind: "all" });
-      await useQuarantine.getState().changed();
-      toast.ok(t("Freed {size}.", { size: formatBytes(freed) }));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setEmptying(false);
-    }
-  };
+  const emptying = useQuarantine((s) => s.emptying);
+  const emptyNow = () => void useQuarantine.getState().empty({ kind: "all" });
 
   const dark = isDark();
   return (
@@ -50,12 +39,13 @@ export function StatusBar() {
         <Archive size={12} />
         {t("In quarantine: {size}", { size: formatBytes(bytes ?? 0) })}
       </button>
-      {!!bytes && (
-        <button
-          className="btn btn-sm h-[20px] px-2 text-[11px]"
-          disabled={emptying}
-          onClick={emptyNow}
-        >
+      {emptying && (
+        <span className="flex items-center gap-1.5 px-2">
+          <Spinner size={11} /> {emptyingText(emptying)}
+        </span>
+      )}
+      {!!bytes && !emptying && (
+        <button className="btn btn-sm h-[20px] px-2 text-[11px]" onClick={emptyNow}>
           {t("Empty now")}
         </button>
       )}
@@ -72,4 +62,14 @@ export function StatusBar() {
       </div>
     </footer>
   );
+}
+
+/** "Emptying… 1.2 GB of 3.4 GB (35 %)" while the quarantine is emptied. */
+export function emptyingText({ done, total }: { done: number; total: number }): string {
+  if (total === 0) return t("Emptying…");
+  return t("Emptying… {done} of {total} ({percent})", {
+    done: formatBytes(done),
+    total: formatBytes(total),
+    percent: formatPercent(done / total),
+  });
 }

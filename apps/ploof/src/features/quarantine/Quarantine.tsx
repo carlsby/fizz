@@ -1,10 +1,11 @@
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { ErrorBanner, Modal, toast } from "@fizz/ui";
+import { ErrorBanner, Modal, Spinner, toast } from "@fizz/ui";
 import { cleanerText } from "@/cleaners/registry";
 import { skipReason } from "@/components/skipReasons";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { errorMessage, quarantineApi, type CleanRecord, type EmptyWhat } from "@/lib/ipc";
+import { emptyingText } from "@/app/StatusBar";
 import { useQuarantine } from "@/stores/quarantine";
 import { t } from "@/i18n";
 
@@ -31,15 +32,8 @@ export function Quarantine() {
   }, []);
   useEffect(load, [load, version]);
 
-  const empty = async (what: EmptyWhat) => {
-    try {
-      const freed = await quarantineApi.empty(what);
-      toast.ok(t("Freed {size}.", { size: formatBytes(freed) }));
-    } catch (e) {
-      toast.error(t(errorMessage(e)));
-    }
-    await changed();
-  };
+  const empty = (what: EmptyWhat) => useQuarantine.getState().empty(what);
+  const emptying = useQuarantine((s) => s.emptying);
 
   const restore = async (id: number) => {
     try {
@@ -62,7 +56,12 @@ export function Quarantine() {
             )}
           </p>
         </div>
-        {!!bytes && (
+        {emptying && (
+          <span className="flex shrink-0 items-center gap-2 text-[12.5px] text-muted">
+            <Spinner size={13} /> {emptyingText(emptying)}
+          </span>
+        )}
+        {!!bytes && !emptying && (
           <button
             className="btn btn-danger shrink-0"
             onClick={() => setConfirm({ what: { kind: "all" }, size: bytes })}

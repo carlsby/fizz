@@ -5,13 +5,17 @@
  */
 import {
   Bug,
+  Cpu,
   Clapperboard,
   FolderClock,
   FolderCode,
   Globe,
   Images,
   Package,
+  RefreshCcw,
   Puzzle,
+  Trash2,
+  History,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +31,8 @@ export interface CleanerText {
   /** What happens if it is removed. */
   whenRemoved: string;
   icon: LucideIcon;
+  /** What a finding's date means, shown when pointing at it. */
+  dateMeans?: string;
 }
 
 export const CLEANERS: CleanerText[] = [
@@ -63,6 +69,42 @@ export const CLEANERS: CleanerText[] = [
     description: "Memory dumps Windows saves when a program crashes.",
     whenRemoved: "Nothing, unless you are about to send a crash to a program's developer.",
     icon: Bug,
+  },
+  {
+    id: "shader-caches",
+    area: "clean",
+    name: "Shader caches",
+    description:
+      "Compiled shaders that NVIDIA, AMD and Intel drivers, DirectX and Steam keep so games load faster.",
+    whenRemoved:
+      "Games may stutter or load slowly the first time, while the shaders are built again.",
+    icon: Cpu,
+  },
+  {
+    id: "recycle-bin",
+    area: "clean",
+    name: "Recycle bin",
+    description: "What you have deleted on each drive, the longest deleted first.",
+    whenRemoved: "It is gone for good and cannot be restored from the recycle bin.",
+    icon: Trash2,
+    dateMeans: "Deleted",
+  },
+  {
+    id: "windows-update",
+    area: "clean",
+    name: "Windows Update downloads",
+    description: "Updates Windows has downloaded. Installed ones are not needed again.",
+    whenRemoved: "Nothing you notice. An update that is not yet installed is downloaded again.",
+    icon: RefreshCcw,
+  },
+  {
+    id: "windows-old",
+    area: "clean",
+    name: "Previous Windows",
+    description:
+      "Windows.old: the previous Windows, kept after an upgrade so you can go back. Windows removes it by itself after about ten days.",
+    whenRemoved: "You can no longer go back to the previous version of Windows.",
+    icon: History,
   },
   {
     id: "build-folders",

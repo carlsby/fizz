@@ -1,13 +1,14 @@
-import { ChevronDown, ChevronRight, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { cn, ErrorBanner, Spinner } from "@fizz/ui";
+import { cn, ErrorBanner, Spinner, toast } from "@fizz/ui";
 import { cleanerText } from "@/cleaners/registry";
 import { ConfirmClean } from "@/components/ConfirmClean";
 import { SafetyBadge } from "@/components/SafetyBadge";
 import { skipReason } from "@/components/skipReasons";
 import { formatBytes, formatPercent, relativeTime } from "@/lib/format";
-import type { ScanProgress } from "@/lib/ipc";
+import { systemApi, type ScanProgress } from "@/lib/ipc";
 import type { CleanerInfo } from "@/lib/ipc";
+import { useCleaners } from "@/stores/cleaners";
 import { selectedBytes, skipsQuarantine, useScans } from "@/stores/scans";
 import { useSettings } from "@/stores/settings";
 import { t } from "@/i18n";
@@ -25,6 +26,9 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
   const bytes = selectedBytes(state);
   const count = result ? result.count - state!.excluded.length : 0;
   const quarantined = !skipsQuarantine(cleaner.id);
+  const elevated = useCleaners((s) => s.elevated);
+  // Scanning only reads, so it works without; cleaning needs the rights.
+  const blocked = cleaner.needsAdmin && !elevated;
 
   return (
     <section className="rounded-[9px] border border-line bg-panel">
@@ -35,6 +39,7 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
             <h2 className="text-[14px] font-semibold">{t(text.name)}</h2>
             <SafetyBadge safety={cleaner.safety} />
             {!quarantined && <span className="badge">{t("Skips quarantine")}</span>}
+            {cleaner.needsAdmin && <span className="badge">{t("Needs administrator")}</span>}
           </div>
           <p className="mt-1 text-[12.5px] text-muted">{t(text.description)}</p>
           <p className="mt-1 text-[12px] text-subtle">
@@ -56,7 +61,20 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
             {state?.status === "scanning" ? <Spinner size={13} /> : <RefreshCw size={13} />}
             {result ? t("Scan again") : t("Scan")}
           </button>
-          {result && (
+          {result && blocked && (
+            <button
+              className="btn btn-primary"
+              title={t("Windows asks first. Ploof then starts again with administrator rights.")}
+              onClick={() =>
+                void systemApi
+                  .restartAsAdmin()
+                  .catch(() => toast.info(t("Ploof was not started as administrator.")))
+              }
+            >
+              <ShieldAlert size={13} /> {t("Restart as administrator")}
+            </button>
+          )}
+          {result && !blocked && (
             <button
               className="btn btn-primary"
               disabled={busy || count === 0}
@@ -140,7 +158,7 @@ export function CleanerCard({ cleaner }: { cleaner: CleanerInfo }) {
                       {f.lastUsed !== null && (
                         <span
                           className="w-[110px] shrink-0 text-right text-subtle"
-                          title={t("Project last changed")}
+                          title={t(text?.dateMeans ?? "Project last changed")}
                         >
                           {relativeTime(f.lastUsed)}
                         </span>

@@ -74,6 +74,18 @@ export interface CleanRecord {
 export type EmptyWhat =
   { kind: "all" } | { kind: "clean"; id: number } | { kind: "items"; ids: number[] };
 
+export interface EmptyResult {
+  freed: number;
+  /** Items that stay in quarantine, for example because they are in use. */
+  left: { path: string; reason: string }[];
+}
+
+/** Listens for `[done, total]` bytes while the quarantine is emptied. */
+export const onEmptyProgress = (
+  handle: (done: number, total: number) => void,
+): Promise<UnlistenFn> =>
+  listen<[number, number]>("quarantine-progress", (e) => handle(e.payload[0], e.payload[1]));
+
 export type KeepFor =
   { kind: "immediately" } | { kind: "days"; days: number } | { kind: "upTo"; bytes: number };
 
@@ -101,13 +113,15 @@ export const quarantineApi = {
   size: () => invoke<number>("quarantine_size"),
   cleans: (limit?: number) => invoke<CleanRecord[]>("quarantine_cleans", { limit }),
   restore: (itemId: number) => invoke<void>("quarantine_restore", { itemId }),
-  empty: (what: EmptyWhat) => invoke<number>("quarantine_empty", { what }),
+  empty: (what: EmptyWhat) => invoke<EmptyResult>("quarantine_empty", { what }),
   expire: (keep: KeepFor) => invoke<number>("quarantine_expire", { keep }),
 };
 
 export const systemApi = {
   drives: () => invoke<Drive[]>("drives_list"),
   defaultProjectRoots: () => invoke<string[]>("default_project_roots"),
+  isElevated: () => invoke<boolean>("is_elevated"),
+  restartAsAdmin: () => invoke<void>("restart_as_admin"),
   appInfo: () => invoke<{ version: string; dataDir: string }>("app_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLink: (url: string) => invoke<void>("open_link", { url }),

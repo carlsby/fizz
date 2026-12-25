@@ -342,15 +342,49 @@ pub enum EmptyWhat {
     Items { ids: Vec<i64> },
 }
 
+#[derive(Serialize)]
+pub struct EmptyResult {
+    freed: u64,
+    /// Items that stay in quarantine, for example because they are in use.
+    left: Vec<Skipped>,
+}
+
+/// Empties the quarantine, sending `quarantine-progress` events in bytes as it goes.
 #[tauri::command]
-pub async fn quarantine_empty(state: State<'_>, what: EmptyWhat) -> AppResult<u64> {
+pub async fn quarantine_empty(
+    app: tauri::AppHandle,
+    state: State<'_>,
+    what: EmptyWhat,
+) -> AppResult<EmptyResult> {
     let selection = match what {
         EmptyWhat::All => Selection::All,
         EmptyWhat::Clean { id } => Selection::Clean(id),
         EmptyWhat::Items { ids } => Selection::Items(ids),
     };
     blocking(&state, move |state| {
-        Ok(quarantine::empty(&state.log_db.lock(), &selection)?)
+        let last = Mutex::new(None::<Instant>);
+        let report = |done: u64, total: u64| {
+            let mut last = last.lock();
+            if done == 0
+                || done == total
+                || last.is_none_or(|at| at.elapsed() >= Duration::from_millis(100))
+            {
+                *last = Some(Instant::now());
+                let _ = app.emit("quarantine-progress", (done, total));
+            }
+        };
+        let emptied = quarantine::empty_with(&state.log_db.lock(), &selection, Some(&report))?;
+        Ok(EmptyResult {
+            freed: emptied.freed,
+            left: emptied
+                .left
+                .into_iter()
+                .map(|(path, reason)| Skipped {
+                    path: display(&path),
+                    reason,
+                })
+                .collect(),
+        })
     })
     .await
 }
@@ -472,6 +506,25 @@ pub fn game_open_folder(state: State<'_>, launcher: Launcher, id: String) -> App
     std::process::Command::new("explorer.exe")
         .arg(&game.path)
         .spawn()?;
+    Ok(())
+}
+
+/// Whether Ploof runs as administrator.
+#[tauri::command]
+pub fn is_elevated() -> bool {
+    crate::admin::is_elevated()
+}
+
+/// Starts Ploof again as administrator and closes this one. Windows asks first; when the user
+/// says no, this one keeps running.
+#[tauri::command]
+pub fn restart_as_admin(app: tauri::AppHandle) -> AppResult<()> {
+    if !crate::admin::start_elevated() {
+        return Err(AppError::Other(
+            "Ploof was not started as administrator.".into(),
+        ));
+    }
+    app.exit(0);
     Ok(())
 }
 

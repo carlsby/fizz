@@ -1,7 +1,7 @@
 {
   "name": "ploof",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Ploof — frees up disk space, with a quarantine you empty when you like",
   "author": "Carlsby",

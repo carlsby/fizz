@@ -55,6 +55,7 @@ impl Cleaner for ModPacks {
                 project: info.get("name").and_then(|v| v.as_str()).map(Into::into),
                 last_used: Some(last_used.unwrap_or(0)),
                 path,
+                ..Finding::default()
             });
         }
         found.sort_by_key(|f| f.last_used);
@@ -110,6 +111,7 @@ fn add_children(dir: &Path, kind: &str, found: &mut Vec<Finding>) {
             project: None,
             last_used: Some(modified_ms(&path).unwrap_or(0)),
             path,
+            ..Finding::default()
         });
     }
 }
