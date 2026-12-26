@@ -10,6 +10,8 @@ The interface is in English and Swedish. See [Stack](#stack) for what it is buil
 
 > **Status:** first version. Clean, quarantine, Developer and Games work today. The rest of this README describes what Ploof is meant to become, and doubles as the project's spec.
 
+![Ploof's Clean view in dark mode](docs/screenshot.png)
+
 ## Features
 
 | Area          | Tools                                                                                                                                                                                                                                                                                  |
