@@ -6,6 +6,8 @@
 
 Bloop is a Windows app for looking up DNS records and WHOIS data, seeing which devices are on your network, and a few everyday developer chores, in tabs that keep their state. Everything runs on your own computer: there are no accounts and no telemetry.
 
+![Bloop's DNS Lookup in dark mode](docs/screenshot.png)
+
 ## Features
 
 | Area          | Tools                                                                                                                                                                                                                                                                                                                         |
