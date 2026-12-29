@@ -1,42 +1,47 @@
 # Moving existing users to Fizz
 
-How people who already run Noot or Bloop get moved over to the apps built from
-this repository.
+How people who already run an earlier version of Noot or Bloop move over to the
+apps built here.
 
-Last checked: 2026-12-24.
+Last checked: 2026-12-29.
 
-## Updaters today
+## Old and new versions
 
-Neither app uses Tauri's updater.
+| App   | Last release before Fizz                       | First release from Fizz | Identifier         |
+| ----- | ---------------------------------------------- | ----------------------- | ------------------ |
+| Noot  | 2.1.1, as "Noot next" (`se.carlsby.noot.next`) | 2.2.0                   | `se.carlsby.noot`  |
+| Bloop | 0.1.0                                          | 0.2.0                   | `se.carlsby.bloop` |
+| Ploof | none, new in Fizz                              | 0.1.0                   | `se.carlsby.ploof` |
 
-| App                | Identifier             | Version | `plugins.updater` | Updater crate / npm package | Public key |
-| ------------------ | ---------------------- | ------- | ----------------- | --------------------------- | ---------- |
-| Noot ("Noot next") | `se.carlsby.noot.next` | 2.1.1   | None              | None                        | None       |
-| Bloop              | `se.carlsby.bloop`     | 0.1.0   | None              | None                        | None       |
+The releases before Fizz have no updater, so they never move over on
+their own. People install a Fizz release once, by hand or with `Fizz-setup.exe`.
+From then on each app checks for updates itself (see [Releases](releases.md)).
 
-Neither `tauri.conf.json` has a `plugins` section or
-`bundle.createUpdaterArtifacts`, and neither `Cargo.toml` nor `package.json`
-depends on `tauri-plugin-updater`.
+## Bloop
 
-## What this means
+Bloop keeps its identifier, so installing 0.2.0 over 0.1.0 replaces the app in
+place and keeps the data in `%APPDATA%\se.carlsby.bloop\`.
 
-- There are no update endpoints to redirect and no existing update key to keep.
-  Fizz can create one new update key pair for all apps (phase 7, after asking).
-- Existing installations will not move over on their own. Users install the new
-  version once, by hand or with `Fizz-setup.exe`; after that the updater takes over.
-- Installing over an existing installation works as long as the identifier is
-  unchanged: Bloop keeps `se.carlsby.bloop`, and its data in
-  `%APPDATA%\se.carlsby.bloop\` is picked up as before.
-- Noot changes identifier from `se.carlsby.noot.next` to `se.carlsby.noot`
-  (phase 3d). Its installer removes the old "Noot next" installation quietly
-  (`src-tauri/windows/hooks.nsh`), without touching its data. On first start the
-  app copies `%APPDATA%\se.carlsby.noot.next\` and the WebView2 localStorage from
-  `%LOCALAPPDATA%\se.carlsby.noot.next\`, checks the copied database and renames
-  the old data folder to `se.carlsby.noot.next.old` (`src-tauri/src/migrate.rs`).
-- Noot 1.x (Electron, NeDB in `%APPDATA%\Noot\Noot_save`) is a separate app and
-  keeps working. New Noot does not remove it. Its notes come over with
-  **Settings → Import from the old Noot**, which can be run again without
-  duplicates (`apps/noot/src/legacy.ts`).
-- The "last version in the old repositories that points at Fizz" step in phase 10
-  is not needed. A note at the top of the old READMEs ("Moved to carlsby/fizz") is
-  enough.
+## Noot ("Noot next")
+
+Noot changed identifier from `se.carlsby.noot.next` to `se.carlsby.noot`, so the
+new version is installed next to the old one, and then takes over from it:
+
+- The installer removes the old "Noot next" quietly after installing
+  (`apps/noot/src-tauri/windows/hooks.nsh`). Its uninstaller keeps the data.
+- On first start Noot copies `%APPDATA%\se.carlsby.noot.next\` and the WebView2
+  localStorage from `%LOCALAPPDATA%\se.carlsby.noot.next\`, checks the copied
+  database, and renames the old data folder to `se.carlsby.noot.next.old`
+  (`apps/noot/src-tauri/src/migrate.rs`).
+
+## Noot 1.x
+
+Noot 1.x (Electron, notes in `%APPDATA%\Noot\Noot_save`, installed in
+`%LOCALAPPDATA%\Programs\noot`) is a separate app. The new Noot does not remove it
+or its notes, and both can be installed at once. Its notes come over with
+**Settings → Import from the old Noot**, which can be run again without making
+duplicates (`apps/noot/src/legacy.ts`).
+
+The Start menu entries are apart (`Noot` for 1.x, `Fizz\Noot` for the new one).
+The desktop shortcut is not: both are called `Noot.lnk`, so installing the new Noot
+replaces 1.x's desktop shortcut. Noot 1.x still starts from the Start menu.

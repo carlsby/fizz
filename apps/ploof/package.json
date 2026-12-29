@@ -2,6 +2,7 @@
   "name": "ploof",
   "private": true,
   "version": "0.2.0",
+  "license": "MIT",
   "type": "module",
   "description": "Ploof — frees up disk space, with a quarantine you empty when you like",
   "author": "Carlsby",

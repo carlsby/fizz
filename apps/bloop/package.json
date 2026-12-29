@@ -2,6 +2,7 @@
   "name": "bloop",
   "private": true,
   "version": "0.2.0",
+  "license": "MIT",
   "type": "module",
   "description": "Bloop — your everyday developer companion",
   "author": "Carlsby",
