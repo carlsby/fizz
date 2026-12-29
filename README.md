@@ -30,7 +30,7 @@ DNS and WHOIS lookups, the devices on your network, a terminal and a handful of 
 
 Frees up disk space: temp files, caches, developer leftovers, unused programs and games. Nothing is deleted straight away: files go to a quarantine you can empty whenever you like.
 
-Cleaning, quarantine, Developer and Games work today. Programs, Files and System are still to come.
+Cleaning (temp files, caches, the recycle bin, Windows Update and more), quarantine, Developer and Games work today. Programs, Files and System are still to come.
 
 **[Read more about Ploof →](apps/ploof/README.md)**
 

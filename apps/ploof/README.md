@@ -8,7 +8,7 @@ Ploof is a Windows app that frees up disk space: temp files and caches, develope
 
 The interface is in English and Swedish. See [Stack](#stack) for what it is built with.
 
-> **Status:** first version. Clean, quarantine, Developer and Games work today. The rest of this README describes what Ploof is meant to become, and doubles as the project's spec.
+> **Status:** Clean (temp files, browser caches, thumbnails, crash dumps, shader caches, the recycle bin, Windows Update downloads and `Windows.old`), quarantine, Developer and Games work today. The rest of this README describes what Ploof is meant to become, and doubles as the project's spec.
 
 ![Ploof's Clean view in dark mode](docs/screenshot.png)
 
@@ -68,8 +68,8 @@ Ploof keeps its data in `%APPDATA%\se.carlsby.ploof\` (`ploof.db`). Quarantine f
 
 - **No shell string building.** Programs (uninstallers, `wsl`, `diskpart` for `.vhdx` compaction) are started with argument vectors. Uninstall commands from the registry are parsed and shown before they run.
 - **One way to remove files.** Everything goes through `quarantine.rs` and `protect.rs`. Paths are canonicalised before they are checked, so links and junctions cannot lead outside a scanned folder.
-- **Elevation is separate.** Tasks that need administrator rights run in a small helper process that accepts a fixed set of commands, not arbitrary paths from the interface.
-- **Local-first.** No accounts, telemetry or background network activity. Ploof makes no network requests at all. Game and program names come from the local launchers and the registry.
+- **Elevation.** Scanning never needs administrator rights. Cleaning Windows' own folders does: Ploof then offers to restart as administrator, and Windows asks first. The plan is a small helper process that accepts a fixed set of commands, so the rest of Ploof never has to run elevated.
+- **Local-first.** No accounts or telemetry. The only network request is the update check, which you can turn off in Settings. Game and program names come from the local launchers and the registry.
 
 ## Limitations
 
@@ -108,9 +108,13 @@ src/                      React frontend
 src-tauri/src/            Rust backend
   scan/                   walk (parallel directory walk), mft (fast NTFS scan), treemap, duplicates (BLAKE3)
   cleaners/               One module per cleaner, each implementing the Cleaner trait
-    temp.rs, browsers.rs, windows_update.rs, shader_cache.rs, recycle_bin.rs
-    dev.rs                node_modules, target, Library and package caches
-    games.rs              Steam, Epic, Battle.net and CurseForge libraries
+    temp.rs, browsers.rs, thumbnails.rs, crash_dumps.rs, shader_caches.rs, recycle_bin.rs
+    windows_files.rs      Windows Update downloads and Windows.old
+    build_folders.rs      node_modules, target, Library and other build folders
+    package_caches.rs     npm, NuGet, pip, Cargo and Gradle caches
+    game_files.rs         Mod packs and game captures
+  games/                  Steam, Epic, Battle.net and CurseForge libraries
+  admin.rs                Checks for administrator rights and restarts Ploof elevated
   programs/               installed (registry), last_used (Prefetch), uninstall, leftovers (AppData)
   system/                 startup (Run keys, Startup folder, Task Scheduler), restore_points, hibernation, smart
   quarantine.rs           Move in, restore, empty, expiry, same-drive quarantine folders

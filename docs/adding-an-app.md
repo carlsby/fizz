@@ -6,7 +6,8 @@
 2. Give it the identifier `se.carlsby.<name>`. Never change an identifier once the app is released: its data folder and its updates depend on it.
 3. Use the shared code for what it already covers: `@fizz/theme` for colours, `@fizz/i18n` for texts, `@fizz/hooks` and `fizz-core` for storage, and `fizz-shell` for opening links. See [Development](development.md#shared-code).
 4. Wrap every visible text in `t("…")` and add the Swedish text. The test suite fails if one is missing.
-5. Add the app to the release workflow and to `Fizz-setup.exe`. See [Releases](releases.md).
+5. Turn on updates: add `tauri-plugin-updater` and `tauri-plugin-process`, copy `plugins.updater` from another app's `tauri.conf.json` with the endpoint pointing at `<name>.json`, and show `UpdateButton` from `@fizz/ui`.
+6. Add the app to the release workflow (its tag) and to `installer/fizz-setup.nsi`. See [Releases](releases.md).
 
 ## Icon and accent colour
 

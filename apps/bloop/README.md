@@ -65,7 +65,7 @@ Bloop keeps its data in `%APPDATA%\se.carlsby.bloop\`: `bloop.db` (settings, ope
 
 - **No shell string building from tool input.** Programs are started with argument vectors. Host names and IP addresses are validated in Rust before use. The only place a command string reaches a shell is the Command Runner, where you typed it on purpose. PowerShell scripts are passed with `-EncodedCommand`, and values inside them are validated and single-quote escaped.
 - **Passwords** are generated with the Web Crypto API (rejection sampling, no modulo bias). They are never saved or sent anywhere.
-- **Local-first.** No accounts, telemetry or background network activity. Network requests happen only when you run a tool that needs them. Two exceptions, both triggered by a scan: Network Devices sends mDNS and SSDP queries on your local network, and it downloads the maker list from wireshark.org at most every 60 days. The Public IP tool lists the services it contacted. Monaco, fonts and every other asset are bundled, so nothing is loaded from a CDN.
+- **Local-first.** No accounts or telemetry. Network requests happen only when you run a tool that needs them, plus the update check at start and every six hours, which you can turn off in Settings. Two more, both triggered by a scan: Network Devices sends mDNS and SSDP queries on your local network, and it downloads the maker list from wireshark.org at most every 60 days. The Public IP tool lists the services it contacted. Monaco, fonts and every other asset are bundled, so nothing is loaded from a CDN.
 - **Links** from the terminal and the Markdown preview are only opened if they are `http`, `https` or `mailto`, and Rust checks them before they open.
 
 ## Limitations

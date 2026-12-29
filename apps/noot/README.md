@@ -55,7 +55,7 @@ Open **Settings → Import from the old Noot**. Noot reads `%APPDATA%\Noot\Noot_
 
 ## Security and privacy
 
-- No accounts, no sync, no telemetry, and no network requests of its own.
+- No accounts, no sync and no telemetry. The only network request is the update check, which you can turn off in Settings.
 - Stored notes are rendered without interpreting raw HTML. The only exception is a bare `<u>` for underline.
 - Pasted HTML is rebuilt from an allowlist of tags and attributes.
 - Only `http`, `https` and `mailto` links can be opened, and Rust checks them again before they open.

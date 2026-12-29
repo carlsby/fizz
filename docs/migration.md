@@ -1,19 +1,19 @@
 # Moving existing users to Fizz
 
-How people who already run Noot or Bloop from the old repositories move over to
-the apps built here.
+How people who already run an earlier version of Noot or Bloop move over to the
+apps built here.
 
 Last checked: 2026-12-29.
 
 ## Old and new versions
 
-| App   | Last release in the old repository             | First release from Fizz | Identifier         |
+| App   | Last release before Fizz                       | First release from Fizz | Identifier         |
 | ----- | ---------------------------------------------- | ----------------------- | ------------------ |
 | Noot  | 2.1.1, as "Noot next" (`se.carlsby.noot.next`) | 2.2.0                   | `se.carlsby.noot`  |
 | Bloop | 0.1.0                                          | 0.2.0                   | `se.carlsby.bloop` |
 | Ploof | none, new in Fizz                              | 0.1.0                   | `se.carlsby.ploof` |
 
-The releases from the old repositories have no updater, so they never move over on
+The releases before Fizz have no updater, so they never move over on
 their own. People install a Fizz release once, by hand or with `Fizz-setup.exe`.
 From then on each app checks for updates itself (see [Releases](releases.md)).
 
@@ -45,12 +45,3 @@ duplicates (`apps/noot/src/legacy.ts`).
 The Start menu entries are apart (`Noot` for 1.x, `Fizz\Noot` for the new one).
 The desktop shortcut is not: both are called `Noot.lnk`, so installing the new Noot
 replaces 1.x's desktop shortcut. Noot 1.x still starts from the Start menu.
-
-## The old repositories
-
-No last release pointing at Fizz is needed, since there is no updater to redirect.
-Still to do:
-
-- A note at the top of the READMEs in `carlsby/noot` and `carlsby/bloop`: "Moved to
-  carlsby/fizz".
-- Archiving both repositories (not deleting them).

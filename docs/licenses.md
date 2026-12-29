@@ -5,8 +5,8 @@ third-party code and resources the apps ship or use, and checks that every one
 of them is open source and compatible with MIT. That keeps the door open for
 free code signing through SignPath Foundation.
 
-Last checked: 2026-12-24, against the Noot (`carlsby/noot`, `main`) and Bloop
-working copies before they were moved into this repository.
+Last checked: 2026-12-29, across the whole repository: Noot, Bloop, Ploof,
+`Fizz-setup.exe` and the shared packages and crates.
 
 ## Summary
 
@@ -16,14 +16,14 @@ and nothing is loaded from a CDN at run time.
 
 ## Resources shipped with the apps
 
-| What                                                   | Used by     | License     | Notes                                                                                |
-| ------------------------------------------------------ | ----------- | ----------- | ------------------------------------------------------------------------------------ |
-| App icons (`public/*.svg`, `src-tauri/icons/*`)        | Noot, Bloop | Own work    | Drawn for the apps.                                                                  |
-| Inter (`@fontsource-variable/inter`)                   | Bloop       | SIL OFL 1.1 | Bundled font. OFL allows bundling with MIT software; the font keeps its own license. |
-| JetBrains Mono (`@fontsource-variable/jetbrains-mono`) | Bloop       | SIL OFL 1.1 | As above.                                                                            |
-| Fira Code (`@fontsource-variable/fira-code`)           | Bloop       | SIL OFL 1.1 | As above.                                                                            |
-| IBM Plex Mono (`@fontsource/ibm-plex-mono`)            | Bloop       | SIL OFL 1.1 | As above.                                                                            |
-| Monaco editor (`monaco-editor`)                        | Bloop       | MIT         | Bundled, not loaded from a CDN.                                                      |
+| What                                                   | Used by      | License     | Notes                                                                                |
+| ------------------------------------------------------ | ------------ | ----------- | ------------------------------------------------------------------------------------ |
+| App icons (`public/*.svg`, `src-tauri/icons/*`)        | All apps     | Own work    | Drawn for the apps, including the Fizz icon used by `Fizz-setup.exe`.                |
+| Inter (`@fontsource-variable/inter`)                   | Bloop, Ploof | SIL OFL 1.1 | Bundled font. OFL allows bundling with MIT software; the font keeps its own license. |
+| JetBrains Mono (`@fontsource-variable/jetbrains-mono`) | Bloop, Ploof | SIL OFL 1.1 | As above.                                                                            |
+| Fira Code (`@fontsource-variable/fira-code`)           | Bloop, Ploof | SIL OFL 1.1 | As above.                                                                            |
+| IBM Plex Mono (`@fontsource/ibm-plex-mono`)            | Bloop, Ploof | SIL OFL 1.1 | As above.                                                                            |
+| Monaco editor (`monaco-editor`)                        | Bloop        | MIT         | Bundled, not loaded from a CDN.                                                      |
 
 Noot uses the system font stack and bundles no fonts.
 
@@ -35,18 +35,21 @@ Noot uses the system font stack and bundles no fonts.
 
 ## npm dependencies
 
-All packages installed in `node_modules` (direct and transitive, including
-build tools) were checked by their `license` field.
+All packages in `package-lock.json` (direct and transitive, including build
+tools) were checked by their `license` field.
 
-| License                                         | Noot | Bloop | Compatible                              |
-| ----------------------------------------------- | ---: | ----: | --------------------------------------- |
-| MIT                                             |  157 |    68 | Yes                                     |
-| ISC                                             |    7 |     2 | Yes                                     |
-| Apache-2.0 / Apache-2.0 OR MIT                  |    4 |    10 | Yes                                     |
-| BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0 |    2 |     3 | Yes                                     |
-| MPL-2.0 / MPL-2.0 OR Apache-2.0                 |    0 |     4 | Yes, see below                          |
-| SIL OFL 1.1 (fonts)                             |    0 |     4 | Yes, see above                          |
-| CC-BY-4.0 (`caniuse-lite`)                      |    1 |     0 | Yes. Build-time data only, not shipped. |
+| License                                                 | Packages | Compatible     |
+| ------------------------------------------------------- | -------: | -------------- |
+| MIT                                                     |      223 | Yes            |
+| Apache-2.0 / Apache-2.0 OR MIT                          |       41 | Yes            |
+| ISC                                                     |        3 | Yes            |
+| BSD-3-Clause, BSD-2-Clause AND MIT, 0BSD, BlueOak-1.0.0 |        4 | Yes            |
+| MPL-2.0 (`lightningcss` and its platform packages)      |       12 | Yes, see below |
+| MPL-2.0 OR Apache-2.0 (`dompurify`)                     |        2 | Yes, see below |
+| SIL OFL 1.1 (fonts)                                     |        4 | Yes, see above |
+
+The workspace's own packages (`@fizz/*` and the apps) are MIT, like the rest of
+the repository.
 
 - `dompurify` is dual-licensed MPL-2.0 OR Apache-2.0; Fizz uses it under Apache-2.0.
 - `lightningcss` (MPL-2.0) is a build tool used by Tailwind. It is not shipped
@@ -54,7 +57,7 @@ build tools) were checked by their `license` field.
 
 ## Cargo dependencies
 
-All crates in each app's `Cargo.lock` were checked with `cargo metadata`.
+All crates in the workspace's `Cargo.lock` were checked with `cargo metadata`.
 Almost all are MIT, Apache-2.0 or both. The others:
 
 | License                                       | Crates                                                                   | Compatible                                                                                                   |
@@ -68,7 +71,7 @@ Almost all are MIT, Apache-2.0 or both. The others:
 ## Copied code
 
 No source files with a foreign copyright header or "copied from" / "adapted
-from" notes were found in either app.
+from" notes were found in the repository.
 
 ## Keeping this up to date
 

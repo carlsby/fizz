@@ -8,7 +8,7 @@ Download `Fizz-setup.exe` from the [latest release](https://github.com/carlsby/f
 
 ## Updates
 
-Each app checks the latest GitHub release when it starts and shows a notice when a newer version is out. Nothing is downloaded until you click **Update**. You can turn the check off in each app's settings. The check asks GitHub for a small `latest.json` file and sends nothing about you or your computer.
+Each app checks for a newer version when it starts and every six hours while it runs, and shows an **Update** button when one is out. Nothing is downloaded until you click it; the app then installs the update and restarts. You can turn the check off in each app's settings. The check reads a small file from the `fizz` release on GitHub (`noot.json`, `bloop.json` or `ploof.json`) and sends nothing about you or your computer.
 
 ## "Windows protected your PC"
 

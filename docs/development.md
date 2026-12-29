@@ -47,17 +47,19 @@ CI runs all of the above on a Windows runner, with the frontend and Rust checks 
 apps/
   noot/               src/ (React) and src-tauri/ (Rust) for each app
   bloop/
-  ploof/              being built
+  ploof/
 crates/               Shared Rust
   fizz-core/          SQLite storage: key/value state and history
   fizz-shell/         Shared Tauri helpers: opening links safely
 packages/             Shared frontend
   i18n/               t("English text"), language choice and a test helper for missing texts
   theme/              Light and dark colours for Tailwind, and each app's logo colour
-  hooks/              fizz-core's storage calls, useHistory and useTabState
+  hooks/              fizz-core's storage calls, useHistory, useTabState and useUpdate
+  ui/                 Shared React components: toasts, the update button and small helpers
 docs/                 This documentation
+installer/            Fizz-setup.exe (NSIS script and icon)
 public/               The Fizz icon
-.github/              CI and Dependabot
+.github/              CI, the release workflow and Dependabot
 ```
 
 Each app keeps its own identifier and data folder, `%APPDATA%\se.carlsby.<app>\`, so moving into Fizz does not touch anyone's notes, history or settings.
@@ -79,4 +81,4 @@ Every visible text goes through `t("English text")`, and each app has a Swedish 
 - [Releases](releases.md)
 - [Commits](commits.md)
 - [Licenses](licenses.md) of the code and resources the apps use
-- [Moving existing users](migration.md) from the old Noot and Bloop repositories
+- [Moving existing users](migration.md) from earlier versions of Noot and Bloop
