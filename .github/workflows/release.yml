@@ -89,7 +89,7 @@ jobs:
           } | Set-Content -Encoding utf8NoBOM "dist/SHA256SUMS.txt"
           "setup=dist/$setup" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         if: github.ref_type == 'tag'
         with:
           subject-path: ${{ steps.files.outputs.setup }}
@@ -130,7 +130,7 @@ jobs:
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
           } | Set-Content -Encoding utf8NoBOM setup/SHA256SUMS.txt
 
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: setup/Fizz-setup.exe
 
