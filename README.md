@@ -4,8 +4,6 @@
 
 Fizz is a small suite of open source Windows apps. Run `Fizz-setup.exe`, tick the apps you want, and each app tells you when an update is out. Every app also works on its own, everything runs on your own computer, and there are no accounts and no telemetry.
 
-> **Status:** Noot, Bloop and Ploof live here and work today. Ploof is the newest: cleaning, quarantine, Developer and Games work, and Programs, Files and System are still to come.
-
 ## <img src="apps/noot/public/noot.svg" width="28" alt="" /> Noot
 
 A quiet, local-first notes app. Write in a rich text editor, keep notes in folders, and find them again with search, favourites and sorting.
